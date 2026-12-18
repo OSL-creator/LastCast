@@ -64,9 +64,9 @@ Legends, muskellunge and other rare fish give you less time: a shorter bite wind
 
 ## The night
 
-The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Now and then a severe storm rolls in. It lasts several minutes, with driving rain, strong wind and lightning every few seconds, and something very large comes up from the deep only then. When thunder rolls during that fight, let go of the line.
+The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Now and then a severe storm rolls in. It lasts four to five minutes, with strong wind and lightning every few seconds. Two or three times during it the rain surges into a downpour that greys out the far shore and throws the boat around, and something very large comes up from the deep only then. When thunder rolls during that fight, let go of the line.
 
-Fish stay under the surface as dark shapes until they leap. Fog rises off the water on calm nights and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
+Fish stay under the surface as dark shapes until they leap. Fog rises off the water and drifts through the hills and trees on calm nights, and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
 
 Spend spare coins on lure paints and lantern glass in the tackle shop. They change the look only. The lake has a few secrets too.
 

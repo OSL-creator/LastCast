@@ -1,8 +1,10 @@
 const boat=new Image()
 let gripX=405,gripY=378
 function crew(){
- const bob=3.7*sin(time*1.65)+1.1*sin(time*3.3)
- const roll=.013*sin(time*1.26)+.004*sin(time*2.74)
+ // Rough water swings the boat up to about four times harder; gusts shove it sideways.
+ const swell=1+3*sky.rough
+ const bob=(3.7*sin(time*1.65)+1.1*sin(time*3.3))*swell
+ const roll=(.013*sin(time*1.26)+.004*sin(time*2.74))*swell+.035*sky.shove*cos(time*5)
  const light=(.55+.21*sin(time*9)+.16*sin(time*17)+.08*cos(time*32))*sky.lamp
  const glass=lamps[data.lamp]||lamps.amber
  c.save()

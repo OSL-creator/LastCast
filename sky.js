@@ -1,7 +1,7 @@
 'use strict'
 // Weather, the lantern, wildlife on the shore and the lake's quieter secrets.
 // Everything here uses fx() so it never changes the gameplay random sequence.
-const sky={rain:.35,target:.35,next:35,gust:0,gustGoal:0,gustT:2,night:0,warned:false,
+const sky={severe:false,surge:0,surgeGoal:0,surgeClock:0,surges:0,shove:0,rough:0,rain:.35,target:.35,next:35,gust:0,gustGoal:0,gustT:2,night:0,warned:false,
  flash:0,boltX:0,bolt:12,thunder:0,lamp:1,out:0,nextOut:170,frog:6,loon:45,mix:0}
 let lanternReady=false,moonStreak=0,thermos=0,anglerClicks=[]
 let toriiStreak=0,bell=0,netClicks=[],frogHop=-1,cabinsOff=[false,false],dawnSeen=false
@@ -19,6 +19,36 @@ function fogStep(dt){
   f.age+=dt;f.y-=f.rise*dt;f.r+=dt*3.2;f.x+=dt*(9+sky.gust*60)
   if(f.age>f.life||f.x>1800){Object.assign(f,{x:fx()*1700-160,y:200+fx()*130,r:28+fx()*36,age:0,life:10+fx()*8,rise:5+fx()*9})}
  }
+}
+// Mist over the hills and treeline: three drifting, breathing bands plus wisps
+// that climb the slopes. Wind speeds the drift; a downpour tears it thin.
+const hillBands=[{y:52,h:24,speed:6,base:.15,gap:95,r:95},{y:104,h:28,speed:11,base:.2,gap:85,r:82},{y:150,h:20,speed:17,base:.23,gap:72,r:70}]
+const hillWisps=[]
+function hillDensity(){return clamp(.5+.5*(1-sky.rain))*(1-sky.surge*.55)*(1-dawn()*.4)}
+function hillStep(dt){
+ while(hillWisps.length<14)hillWisps.push({x:fx()*1800-100,y:150+fx()*25,r:40,age:fx()*16,life:12+fx()*8,rise:3+fx()*4})
+ for(const w of hillWisps){
+  w.age+=dt;w.y-=w.rise*dt;w.r+=dt*3;w.x+=dt*(8+sky.gust*40)
+  if(w.age>w.life||w.x>1800)Object.assign(w,{x:fx()*1700-150,y:150+fx()*25,r:36+fx()*10,age:0,life:12+fx()*8,rise:3+fx()*4})
+ }
+}
+function hillFog(){
+ const d=hillDensity(),wind=1+sky.gust*3,span=W+400
+ if(d<=.02)return
+ c.save()
+ hillBands.forEach((b,li)=>{
+  for(let i=0;i*b.gap<span;i++){
+   const u=(i*b.gap+time*b.speed*wind)%span-200
+   const breathe=(.35+.65*(.5+.5*sin(u*.008+time*.21+li*2)))*(.7+.3*sin(time*.37+i*1.7))
+   c.globalAlpha=b.base*d*breathe
+   c.save();c.translate(u,b.y+sin(time*.3+i)*b.h*.25);c.scale(1,.32);glow(0,0,b.r,'#c6d8e2');c.restore()
+  }
+ })
+ for(const w of hillWisps){
+  c.globalAlpha=Math.sin(Math.PI*w.age/w.life)*.2*d
+  c.save();c.translate(w.x,w.y);c.scale(1.4,.5);glow(0,0,w.r,'#cfe0e8');c.restore()
+ }
+ c.restore()
 }
 function fogDraw(){
  const d=fogDensity()
@@ -39,19 +69,48 @@ function clearSky(){return sky.rain<.12}
 function pickWeather(){
  const p=nightProgress(),r=fx(),clear=.4*(1-p),pour=.15+.6*p
  // Now and then, more often late, a severe storm: rarer, longer and fiercer.
- if(fx()<.05+.12*p)return severeStorm()
+ if(fx()<.08+.14*p)return severeStorm()
  sky.severe=false
  sky.target=r<clear?0:r<clear+pour?.8+.2*p:.3+.15*p
  sky.next=40+fx()*50
 }
 function severeStorm(){
- sky.severe=true;sky.target=1;sky.next=150+fx()*90;sky.bolt=Math.min(sky.bolt,6)
+ // Four to five minutes, with downpour surges that start 20 to 40 seconds in.
+ sky.severe=true;sky.target=1;sky.next=240+fx()*60;sky.bolt=Math.min(sky.bolt,6)
+ sky.surgeGoal=0;sky.surgeClock=20+fx()*20;sky.surges=0
  if(calm())say('A SEVERE STORM IS COMING',2.4)
  rumble()
 }
+// Downpour surges inside a severe storm: build for 30-50 s, ease for 25-45 s.
+function surgeStep(dt){
+ if(!sky.severe)sky.surgeGoal=0
+ else if((sky.surgeClock-=dt)<=0){
+  if(sky.surgeGoal){sky.surgeGoal=0;sky.surgeClock=25+fx()*20}
+  else{sky.surgeGoal=1;sky.surges++;sky.surgeClock=30+fx()*20;if(calm())say('THE RAIN IS COMING DOWN HARD',1.8)}
+ }
+ sky.surge=(sky.surge||0)+(sky.surgeGoal-(sky.surge||0))*Math.min(1,dt*.18)
+ sky.shove=(sky.shove||0)*Math.exp(-dt*1.4)
+ // How rough the water is: 0 on a calm night, 1 at the peak of a surge.
+ sky.rough=clamp(Math.max(0,sky.rain-.3)*.45+sky.gust*.45+sky.surge*.6)
+}
+// Sheets of rain sweep across the lake and the far shore greys out.
+function downpour(){
+ const s=sky.surge
+ c.save()
+ const g=c.createLinearGradient(0,0,0,300)
+ g.addColorStop(0,'rgba(120,145,160,'+.5*s+')');g.addColorStop(1,'rgba(120,145,160,0)')
+ c.fillStyle=g;c.fillRect(-30,-30,W+60,330)
+ c.fillStyle='#a8c3d4'
+ for(let k=0;k<5;k++){
+  const u=(time*(240+k*30)+k*530)%2600-500
+  c.globalAlpha=.055*s*(.6+.4*Math.sin(time*.7+k))
+  c.beginPath();c.moveTo(u,0);c.lineTo(u+170,0);c.lineTo(u+170-260,H);c.lineTo(u-260,H);c.fill()
+ }
+ c.restore()
+}
 function calm(){return state==='ready'||state==='wait'}
 function skyStep(dt){
- fogStep(dt)
+ fogStep(dt);hillStep(dt)
  if(state==='title')return
  const p=nightProgress()
  sky.night+=dt
@@ -63,8 +122,9 @@ function skyStep(dt){
  }
  bell=Math.max(0,bell-dt);if(frogHop>=0)frogHop+=dt;if(frogHop>1.4)frogHop=-1
  if(dawn()>0)sky.severe=false
+ surgeStep(dt)
  sky.rain+=(sky.target-sky.rain)*Math.min(1,dt*.12)
- if((sky.gustT-=dt)<=0){sky.gustGoal=sky.severe?.6+.4*fx():fx()*(.25+.75*p)*(sky.rain>.5?1:.45);sky.gustT=3+fx()*6}
+ if((sky.gustT-=dt)<=0){const was=sky.gustGoal;sky.gustGoal=sky.surge>.5?.8+.2*fx():sky.severe?.6+.4*fx():fx()*(.25+.75*p)*(sky.rain>.5?1:.45);sky.gustT=3+fx()*6;if(sky.gustGoal-was>.25)sky.shove=fx()<.5?-1:1}
  sky.gust+=(sky.gustGoal-sky.gust)*Math.min(1,dt*.9)
  if(!sky.warned&&p>.75){sky.warned=true;if(calm())say('THE STORM IS ROLLING IN',2)}
  // Lightning in heavy rain, more often as dawn nears. Thunder follows the flash.
@@ -99,8 +159,8 @@ function skyStep(dt){
 function mixAmbience(){
  if(!ac||!ambience.length)return
  const t=ac.currentTime,[rainLow,rainHigh,wind]=ambience
- if(rainLow)rainLow.gain.setTargetAtTime(.015+.1*sky.rain+(sky.severe?.05:0),t,.6)
- if(rainHigh)rainHigh.gain.setTargetAtTime(.003+.022*sky.rain,t,.6)
+ if(rainLow)rainLow.gain.setTargetAtTime(.015+.1*sky.rain+(sky.severe?.05:0)+.09*sky.surge,t,.6)
+ if(rainHigh)rainHigh.gain.setTargetAtTime(.003+.022*sky.rain+.03*sky.surge,t,.6)
  if(wind)wind.gain.setTargetAtTime(.006+.09*sky.gust,t,.8)
 }
 function rumble(){
@@ -233,7 +293,8 @@ function drawFrog(){
  }
 }
 function skyDraw(){
- const dark=(.1*sky.rain+(sky.severe?.08:0)+(1-sky.lamp)*.32)*(1-dawn()*.6)
+ const dark=(.1*sky.rain+(sky.severe?.08:0)+.07*sky.surge+(1-sky.lamp)*.32)*(1-dawn()*.6)
+ if(sky.surge>.03)downpour()
  if((1-sky.lamp)>.02){
   // Cover the painted lantern glow and its reflection while it is out.
   // Multiply the painted amber glow and its reflection down to night blue.

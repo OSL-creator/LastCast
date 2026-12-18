@@ -236,7 +236,13 @@ const v5=await p.evaluate(()=>{
  sky.rain=.35
  check(!calmPicks.has(8)&&calmPicks.has(3)&&stormPicks.has(8),'stormcaller only in storms')
  // Severe storms last longer, and only they bring up the lake sturgeon.
- severeStorm();check(sky.severe&&sky.target===1&&sky.next>=150,'severe storm')
+ severeStorm();check(sky.severe&&sky.target===1&&sky.next>=240&&sky.next<=300,'severe storm length '+sky.next)
+ // Two or more downpour surges, reaching full strength and rough water.
+ // Stop just before the storm ends, so a new storm cannot reset the count.
+ {const len=sky.next-.5;let top=0,rough=0
+  for(let i=0;i<len*30;i++){skyStep(1/30);top=Math.max(top,sky.surge);rough=Math.max(rough,sky.rough)}
+  check(sky.severe&&sky.surges>=2&&top>.9&&rough>.8,'surges '+sky.surges+' '+top.toFixed(2)+' '+rough.toFixed(2))}
+ severeStorm()
  let sturgeon=false
  for(let k=0;k<30&&!sturgeon;k++){
   if(panel.open)closePanel()
@@ -270,7 +276,8 @@ const v5=await p.evaluate(()=>{
  data.streak=0;c0=data.coins;fish=0;land();closePanel();const second=data.coins-c0
  check(first-second===240&&data.trophies.Bluegill.join()==='1,1,1','trophy bonus once '+first+' '+second)
  // Oddities, the lantern, the moon and the Lantern fish.
- oddity();check(data.odd.length===1&&panel.open,'oddity');closePanel()
+ // Earlier casts may already have turned one up; a new find adds at most one.
+ const odd0=data.odd.length;oddity();check(panel.open&&data.odd.length>=1&&data.odd.length-odd0<=1,'oddity');closePanel()
  // Three casts into the torii reflection ring the bell and pay once.
  let c1=data.coins
  for(let k=0;k<3;k++){reset();x=TORII_X;y=300;castLure()}

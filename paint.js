@@ -25,6 +25,7 @@ function lakeView(){
   c.drawImage(boat,0,j,W,4,shift,j,W,4)
  }
  moonPath()
+ hillFog()
  fogDraw()
  crew()
  c.save();c.scale(1,.19)
@@ -34,13 +35,14 @@ function lakeView(){
  }
  c.restore()
  // A severe storm doubles the rain and drives it sideways.
- const drops=Math.round(rain.length*clamp(sky.rain*1.1))*(sky.severe?2:1),slant=4+sky.gust*18
+ // Surges inside a severe storm push it to three times, with longer streaks.
+ const drops=Math.round(rain.length*clamp(sky.rain*1.1)*(sky.severe?2+sky.surge:1)),slant=4+sky.gust*18+sky.surge*22,streak=1+sky.surge*1.3
  for(let i=0;i<drops;i++){
-  const p=i<rain.length?rain[i]:{...rain[i-rain.length],x:rain[i-rain.length].x+37,offset:rain[i-rain.length].offset+.9}
+  const n=Math.floor(i/rain.length),q=rain[i%rain.length],p=n?{x:q.x+37*n,y:q.y,offset:q.offset+.9*n,speed:q.speed}:q
   let k=(time+p.offset)%1.76-.83
   if(k<0){
    let u=p.x-k*p.speed*(.15+sky.gust*.3),v=p.y+k*p.speed
-   line(u,v,u-slant,v+p.speed*.025,'#86c2e676',1.7)
+   line(u,v,u-slant,v+p.speed*.025*streak,'#86c2e676',1.7)
   }else if(!(p.x<635&&p.x>125&&p.y>310&&p.y<530)){
    c.globalAlpha=(1-k)*.48
    ring(p.x,p.y,2+k*(12+p.y*.019),'#65c3e4',1.6)

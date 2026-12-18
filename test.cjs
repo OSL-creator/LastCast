@@ -30,7 +30,12 @@ const mouse=p.mouse
 await mouse.move(820,307);await mouse.down()
 await p.waitForFunction(()=>power>.53)
 await mouse.up()
+await p.waitForFunction(()=>state==='wait')
+await mouse.down()
+await p.waitForFunction(()=>lure.following)
+await mouse.up()
 await p.waitForFunction(()=>state==='bite')
+assert.equal(await p.evaluate(()=>fish),1)
 await mouse.click(820,310)
 await p.waitForFunction(()=>state==='fight')
 await p.waitForFunction(()=>fightTime>.18&&tension<.36)
@@ -91,7 +96,7 @@ const result=await p.evaluate(()=>{
  enter('bite');press();release();advance(2);check(state==='lost'&&note.includes('LOOSE'),'slack')
  aim=470;rod=0;enter('bite');press();advance(3.55);check(state==='lost'&&note.includes('SNAPPED'),'snap')
  enter('bite');advance(1.2);check(state==='lost','missed')
- enter('wait');press();check(state==='lost','early')
+ x=1300;castLure();press();advance(.3);release();check(state==='wait','early retrieve')
  const outcomes=[]
  for(let i=0;i<5;i++){
   fish=i;weight=species[i][1];x=1500;y=460;enter('bite');press()
@@ -113,6 +118,36 @@ const result=await p.evaluate(()=>{
  check(data.gear[0]===1,'shop')
  return outcomes
 })
+for(const id of [0,1,2,3,4,-1]){
+ await p.evaluate(()=>{panel.close();reset();spotX=1240;spotY=445})
+ await p.locator('canvas').hover()
+ await mouse.move(820,307)
+ await p.keyboard.press('2')
+ if(id===0)await mouse.wheel(0,100)
+ if(id===4||id===-1)await mouse.wheel(0,-100)
+ await p.waitForFunction(n=>speed===n,id===0?0:id===4||id===-1?2:1,{timeout:2500})
+ await mouse.down()
+ await p.waitForFunction(()=>power>.56)
+ await mouse.up()
+ await p.waitForFunction(()=>state==='wait')
+ const before=await p.evaluate(()=>JSON.stringify(data))
+ if(id===0||id===1||id===-1)await mouse.down()
+ if(id===2||id===4){
+  await mouse.move(822,307)
+  for(const xpos of [id===4?997:883,822]){
+   if(id===4)await mouse.down()
+   await mouse.move(xpos,307,{steps:3})
+   await p.waitForTimeout(210)
+   if(id===4)await mouse.up()
+   await p.waitForTimeout(155)
+  }
+ }
+ await p.waitForFunction(()=>state==='bite'||state==='ready',null,{timeout:7500})
+ await mouse.up()
+ assert.deepEqual(await p.evaluate(()=>[state,fish]),[id===-1?'ready':'bite',id])
+ assert.equal(await p.evaluate(()=>JSON.stringify(data)),before)
+ console.log('PASS retrieve',id)
+}
 await p.addInitScript(()=>{
  window.AudioContext=class {constructor(){throw Error('No audio')}}
  HTMLCanvasElement.prototype.setPointerCapture=()=>{throw Error('No capture')}
@@ -124,6 +159,6 @@ await p.waitForFunction(()=>state==='charge')
 await mouse.up()
 await p.waitForFunction(()=>state==='flight'||state==='wait')
 console.log('PASS audio and pointer capture fallback')
-console.log('PASS guided and standard first net misses, slack, snap, late, early, shop, five max-weight fights',result)
+console.log('PASS guided and standard first net misses, slack, snap, late, early retrieve, shop, five max-weight fights',result)
 }finally{server.close();await browser.close()}
 })()

@@ -50,7 +50,7 @@ function chord(...notes){notes.forEach((n,i)=>tone(n,n,.44,.1,i*.095))}
 let guided=!data.trained, crank=0, lean=0
 let state='title',age=0,time=0,held=false,aim=445,power=0,x=1200,y=445,
  spotX=1240,spotY=445,fish=1,weight,accurate,perfect,tension=.5,dist,energy,stress,
- phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,wait,
+ phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,
  note='',ttl=0,shake=0,particles=[],trail=[]
 function enter(s){state=s;age=0;held=false}
 function say(s,d=1){note=s;ttl=d}
@@ -68,12 +68,11 @@ function press(){
  if(panel.open)return
  audio()
  if(state==='ready'){enter('charge');power=0;tone(260,560,.35)}
- else if(state==='wait' && guided)say('WAIT FOR HOOK',.55)
- else if(state==='wait')lose('TOO EARLY','WAIT FOR HOOK')
+ else if(state==='wait')held=true
  else if(state==='bite'){
   newFish();perfect=age<.36;enter('fight');held=true;splash(40);shake=8
   say(perfect?'PERFECT HOOK':'HOOKED',.85);chord(440,660,880)
-  tension=.38;stress=0;dist=Math.max(325,x-670);energy=1;fightTime=counters=mistakes=0
+  tension=.38;stress=0;dist=Math.max(95,x-670);energy=1;fightTime=counters=mistakes=0
   phase='rest';remaining=1.55;counter=false;dir=1
  }else if(state==='fight')held=true
  else if(state==='net'){
@@ -82,11 +81,11 @@ function press(){
  }
 }
 function release(){
+ if(state==='wait'&&held)stopWinding()
  held=false
  if(state!=='charge')return
  x=820+power*730;y=aim;accurate=Math.hypot(x-spotX,(y-spotY)*1.45)<76
- fish=guided||data.best===0?1:Math.floor(rand()*(accurate?5:3))
- weight=+(species[fish][1]*(.32+.68*rand())).toFixed(2)
+ fish=-1
  enter('flight');hiss(2300,.19,.52);tone(270,850,.27)
 }
 function canCounter(){
@@ -154,12 +153,10 @@ function step(dt){
  case 'charge':power=(1-Math.cos(age*2.45))/2;break
  case 'flight':
   if(age>.48){
-   enter('wait');splash();wait=(accurate?1.1:2.2)+rand()*.8
+   castLure();splash()
    if(accurate){say('PERFECT CAST',.88);chord(523,784)}
   }break
- case 'wait':
-  if(age<wait-.5&&age+dt>=wait-.5)tone(330,210)
-  if(age>wait){enter('bite');splash(12);chord(880,1175);ttl=0}break
+ case 'wait':workLure(dt);break
  case 'bite':if(age>biteWindow())lose('MISSED BITE','CLICK ON HOOK');break
  case 'fight':fight(dt);break
  case 'lost':if(age>2.2)reset()
@@ -190,10 +187,10 @@ function land(){
  modal(name+' · '+weight+' kg','<small>'+(weight>r.kg?'PERSONAL BEST  /  ':'')+'GRADE '+grade(score)+'  /  +'+coins+' coins</small><p>'+(accurate?'Perfect cast':'Standard cast')+' · '+(perfect?'Perfect hook':'Good hook')+'<br>'+counters+' counters · '+fightTime.toFixed(1)+' seconds</p>Streak × '+data.streak+' &nbsp; Best × '+data.best,[['Cast again',closePanel],['Tackle shop',shop]])
 }
 function book(){
- modal('Catch journal',species.map(([name])=>{
+ modal('Catch journal',species.map(([name],i)=>{
   const r=data.records[name]
-  return '<div class="row">'+name+'<small>'+(r?r.kg+' kg · '+r.grade+' · ×'+r.n:'Uncaught')+'</small></div>'
- }).join('')+'<p>Best streak · '+data.best+'<br>Hit the gold ring to find carp and pike.</p>',[['Back',closePanel]])
+  return '<div class="row"><div>'+name+'<small>'+methods[i]+'</small></div><small>'+(r?r.kg+' kg · '+r.grade+' · ×'+r.n:'Uncaught')+'</small></div>'
+ }).join('')+'<p>Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel.</p>',[['Back',closePanel]])
 }
 function shop(){
  modal('Tackle · '+data.coins+' coins',['Braided line','Swift reel','Wide hook'].map((name,i)=>{
@@ -204,7 +201,7 @@ function shop(){
   data.coins-=90*(1+data.gear[i]++);save();chord(523,659);shop()
  })
 }
-const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. Wait for HOOK, then click and hold to start reeling.</p>
+const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. </p><p><b>Lure.</b> Use the mouse wheel or 1–3 to select speed. Hold left-click for a steady retrieve, flick the mouse or leave the lure still. Press J for species tips. When a fish follows, release and click again on HOOK.</p>
 <p><b>Reel.</b> Hold left-click to bring the fish closer. Release when warned. Blue means reel in, cream is safe, red means let go.</p>
 <p><b>Counter.</b> When the arrow appears, move your mouse toward the top or bottom edge it points to, or tap ↑ or ↓. A counter weakens the run. Pike turn twice, so watch for a second arrow. Hold again to reel.</p>
 <p><b>Land.</b> Click once in gold. A miss lets the fish escape and ends your streak.</p>`
@@ -231,12 +228,13 @@ soundIcon()
 for(const [id,fn] of Object.entries({sound:mute,book,shop,pause}))document.querySelector('#'+id).onclick=fn
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 function move(e){const r=canvas.getBoundingClientRect();if(!panel.open)steer((e.clientY-r.top)*941/r.height)}
-canvas.onpointermove=move
+canvas.onpointermove=e=>{move(e);twitch(e)}
 canvas.onpointerdown=e=>{if(e.button===0&&e.isPrimary){move(e);press();try{canvas.setPointerCapture(e.pointerId)}catch{/* Window handles release outside the canvas. */}}}
 window.onpointerup=e=>{if(e.isPrimary&&e.button===0)release()}
 canvas.onpointercancel=()=>{held=false;if(state==='charge')reset()}
 window.onkeydown=e=>{
  if(panel.open||e.repeat||state==='title')return
+ if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}
  let fn={Escape:pause,j:book,t:shop,m:mute,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
  if(fn){e.preventDefault();fn()}
 }

@@ -1,0 +1,114 @@
+'use strict'
+// Lure speeds are independent of the reel upgrade used during fights.
+const speeds=['SLOW','STEADY','FAST']
+const methods=['Hold on slow','Hold on steady','Two short flicks with a pause','Leave the lure still','Two fast bursts and a sharp jerk']
+let speed=1,lure
+function castLure(){
+ enter('wait')
+ lure={speed:0,dx:0,dy:0,rest:0,wind:0,lastTap:-10,taps:0,jerk:-10,
+       bursts:0,lastBurst:-10,turn:0,track:[],wake:[],nextWake:0,nextClick:0,
+       target:-1,interest:0,following:false}
+}
+function changeSpeed(n){
+ if(!['ready','charge','wait','flight'].includes(state)||panel.open)return
+ speed=clamp(n,0,2)
+ if(lure&&state==='wait'){lure.wind=0;lure.bursts=0}
+ tone(350+speed*170)
+}
+canvas.addEventListener('wheel',e=>{
+ if(panel.open||!e.deltaY)return
+ e.preventDefault()
+ changeSpeed(speed-Math.sign(e.deltaY))
+},{passive:false})
+function stopWinding(){
+ if(speed===2&&lure.wind>=.09&&lure.wind<=.86){
+  lure.bursts=age-lure.lastBurst<1.6?lure.bursts+1:1
+  lure.lastBurst=age
+ }
+ lure.wind=0
+}
+function twitch(e){
+ if(state!=='wait'||panel.open)return
+ const l=lure
+ // Integrate motion over a short window so a flick works at different polling rates.
+ const scale=941/canvas.getBoundingClientRect().height
+ const now=e.timeStamp
+ l.track=l.track.filter(p=>now-p.t<145)
+ l.track.push({t:now,x:e.clientX,y:e.clientY})
+ const dx=(l.track.length===1?e.movementX:e.clientX-l.track[0].x)*scale
+ const dy=(l.track.length===1?e.movementY:e.clientY-l.track[0].y)*scale
+ const length=Math.hypot(dx,dy)
+ if(length<42)return
+ if(speed===2&&length>=100)l.jerk=age
+ if(age-l.lastTap<.21)return
+ l.taps=age-l.lastTap<1.5?l.taps+1:1
+ l.lastTap=age;l.wind=0;l.rest=0
+ l.dx=clamp(dx*3,-390,310);l.dy=clamp(dy*3,-390,390)
+ l.turn=1;tone(410,235,.09,.045)
+}
+function workLure(dt){
+ const l=lure
+ l.speed+=((held?[46,91,183][speed]:0)-l.speed)*dt*12
+ l.wind=held?l.wind+dt:0
+ l.rest=held?0:l.rest+dt
+ l.dx*=Math.exp(-dt*8);l.dy*=Math.exp(-dt*8);l.turn*=Math.exp(-dt*6)
+ x=clamp(x+(l.dx-l.speed)*dt,660,1550)
+ y=clamp(y+(l.dy+(435-y)*l.speed/Math.max(100,x-646))*dt,250,690)
+ if(x<680){reset();say('LURE BACK  /  CAST AGAIN',1.3);return}
+ if(held){
+  crank+=dt*(5+speed*4)
+  if(age>=l.nextClick){tone(530+speed*135,180,.04,.036);l.nextClick=age+.15-speed*.045}
+ }
+ if(age>l.nextWake){
+  l.wake.push({x,y,t:age})
+  l.nextWake=age+(l.speed>9||l.turn>.1?.08:.36)
+ }
+ l.wake=l.wake.filter(p=>age-p.t<.85)
+ // Commit only after a fish has followed the moving bait. Changing rhythm
+ // before that point draws a different species.
+ if(!l.following){
+  let target=-1
+  if(speed===2&&l.bursts>=2&&age-l.lastBurst<1.6&&age-l.jerk<2.6)target=4
+  else if(speed!==2&&!held&&l.taps>=2&&age-l.lastTap<1.4)target=2
+  else if(held&&speed<2&&l.wind>.24)target=speed
+  else if(l.rest>.75)target=3
+  if(target!==l.target){l.target=target;l.interest=0}
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67][target]
+  if(l.interest>=.72){l.following=true;tone(280,430,.13)}
+ }
+ if(!l.following)return
+ l.interest+=dt*.58
+ if(l.interest<1)return
+ fish=l.target
+ weight=+(species[fish][1]*(.32+.68*rand())).toFixed(2)
+ enter('bite');splash(18);chord(880,1175);ttl=0
+}
+function lureWater(){
+ const l=lure
+ for(const p of l.wake){
+  let k=age-p.t
+  c.globalAlpha=(1-k/.85)*.73
+  ring(p.x,p.y,5+k*46,ice)
+ }
+ c.globalAlpha=1
+ if(l.interest>.08){
+  // A V-shaped disturbance approaches the bait from open water.
+  const f=clamp(l.interest),side=x>1330?-1:1
+  const u=x+side*(1-f)*212,v=y+(y>505?-1:1)*(1-f)*98+sin(age*9)*4
+  c.globalAlpha=clamp(f*1.55)
+  for(let i=0;i<3;i++){
+   let a=u+side*i*10
+   line(a,v,a+side*36,v-11,ice,2)
+   line(a,v,a+side*42,v+10,ice,2)
+  }
+  ring(u,v,13+sin(age*8)*5,cream);c.globalAlpha=1
+ }
+}
+function lureHud(){
+ const l=lure
+ const status=l.following?(held?'FOLLOWING  /  RELEASE NOW':'FOLLOWING  /  GET READY'):l.target>=0?species[l.target][0].toUpperCase()+'  /  INVESTIGATING':
+  speed===2?'SHORT BURSTS + A SHARP JERK':l.taps&&age-l.lastTap<1.5?'PAUSE AND FLICK AGAIN':'HOLD TO REEL OR LET IT SINK'
+ label(status,770,27,l.following?gold:ice)
+ speeds.forEach((name,i)=>label(name,833,23,i===speed?gold:'#87aeb6',836+(i-1)*175))
+ label('WHEEL OR 1–3  /  SPEED     J  /  LURE GUIDE',891,22)
+}

@@ -13,11 +13,24 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Action | Control |
 | --- | --- |
 | Cast | Aim vertically with the mouse. Hold left-click and release as the marker crosses the gold ring. |
-| Hook | Click when HOOK appears. Ignore the first nibble. |
+| Lure | Scroll up for faster, down for slower, or press 1–3. Hold left-click to wind. Press J for species tips. |
+| Hook | Release when the wake closes in, then click again on HOOK. |
 | Reel | Hold left-click in the cream zone. Release on a warning or in red. Reel promptly in blue. |
 | Counter | When the arrow appears, move toward the indicated screen edge or tap ↑ or ↓. Resume reeling after the counter. |
 | Land | Click once in gold. A miss loses the fish and resets your streak, even with the guide on. |
 | Journal / tackle / mute / pause | J / T / M / Escape |
+
+**Opera GX:** If the wheel misses a speed change after closing the shop, use 1, 2 or 3. The speed indicator shows the active setting while your lure is in the water.
+
+## Work the lure
+
+| Target | Technique |
+| --- | --- |
+| Bluegill | Hold left-click on slow (1). |
+| Rainbow trout | Hold on steady (2). |
+| Largemouth bass | On slow or steady, flick twice about half a second apart, then pause. |
+| Mirror carp | Leave the lure still for about four seconds. |
+| Northern pike | On fast (3), reel in two short bursts of about half a second. Jerk the mouse sharply during either burst. |
 
 ## Read the fish
 
@@ -27,7 +40,7 @@ Your first guided catch slows down during counters and protects your line. Turn 
 - Mirror carp sustain a heavy pull near the surface.
 - Northern pike feint and reverse. Release again at the turn warning, then follow the second arrow.
 
-Aim for the gold ring to encounter carp and pike. Watch for one last run beside the boat.
+Aim for the gold ring to attract fish faster. Every species is available from the first cast. Retrieve the lure all the way without a bite to cast again without losing your streak. Watch for one last run beside the boat.
 
 ![Title screen](splash.png)
 
@@ -42,6 +55,7 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 ## Development
 
 - `game.js` handles input, the fixed-step simulation, progression, and synthesized audio.
+- `lure.js` tracks the retrieve, flicks, bursts and fish interest.
 - `swim.js` defines species behavior, inertia, jump physics, and line forces.
 - `motion.js` draws the articulated angler and boat.
 - `paint.js` renders the lake, fish, effects, and HUD.

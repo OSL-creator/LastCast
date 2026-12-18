@@ -78,6 +78,7 @@ function tackle(){
   tx+=swim.load*32+sin(time*62)*swim.kick*10
   ty+=swim.vy*.065-swim.z*.23+swim.impact*20+sin(time*48)*swim.load*9
  }
+ if(state==='wait')ty-=lure.turn*42
  if(state==='flight')ty+=sin(age*6)*98
  for(let pass=0;pass<2;pass++)for(let i=0;i<=190;i++){
   let k=i/190,b=2*k*(1-k)
@@ -86,7 +87,7 @@ function tackle(){
  }
  let a=casting?tx+6:x,d=casting?ty+96:y
  if(state==='flight'){let k=age/.48;a=tx+(x-tx)*k;d=ty+(y-ty)*k-195*sin(k*PI)}
- if(state==='wait')d+=sin(age*6)*5+(wait-age<.5?10*sin((wait-age)*12):0)
+ if(state==='wait'){lureWater();d+=sin(age*6)*4-lure.turn*22}
  if(fighting){
   for(let p of trail){c.globalAlpha=.65-(time-p.t)*.78;ring(p.x,p.y,10+(time-p.t)*(p.impact?198:79),ice,p.impact?6:3)}
   c.globalAlpha=1
@@ -110,7 +111,7 @@ function tackle(){
  c.strokeStyle=fighting&&tension>.86?red:cream;c.lineWidth=2;c.stroke()
  if(!fighting&&state!=='lost'&&state!=='caught'){
   box(a-4,d-15,8,17,red);box(a-7,d-6,14,9,cream)
-  if(state==='wait'||state==='bite')ring(a,y,18+age*12,ice)
+  if(state==='bite')ring(a,y,18+age*12,ice)
  }
  for(let p of particles)box(p.x,p.y,4,6,cream)
  if(casting&&state!=='title'){
@@ -148,9 +149,9 @@ function hud(){
  }else if(state==='charge'){
   label('RELEASE AT THE GOLD RING',835)
   gauge(power,k=>Math.abs(820+730*k-spotX)<76?gold:'#72bdc6')
- }else if(state==='wait')label('WAIT FOR THE BITE',853)
+ }else if(state==='wait')lureHud()
  else if(state==='bite'){
-  label('HOLD TO HOOK!',y-74,36,gold,Math.min(x,1490))
+  label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
  }else if(state==='fight'){
   let hint=phase==='warn'?'RELEASE NOW':canCounter()?'MOVE '+(dir>0?'UP':'DOWN')+' TO COUNTER':phase==='run'&&!counter?'LET IT RUN':held?'REELING':'HOLD TO REEL'

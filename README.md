@@ -66,6 +66,10 @@ Legends, muskellunge and other rare fish give you less time: a shorter bite wind
 
 The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Now and then a severe storm rolls in. It lasts four to five minutes, with strong wind and lightning every few seconds. Two or three times during it the rain surges into a downpour that greys out the far shore and throws the boat around, and something very large comes up from the deep only then. When thunder rolls during that fight, let go of the line.
 
+The cabin lights on the shore go out at set times of night: the left cabin around 2:30, the right around 3:15 and both around 4:00. The windows flicker first. Each blackout lasts about twelve minutes on the clock, and while it lasts a different fish bites: the black crappie has a paper mouth, so stay out of the red; the burbot plays dead, so stop reeling until it moves; and the American eel twists the line, so let it unwind before it kinks.
+
+Leave the controls alone for five minutes while you wait and the angler dozes off. Any input wakes them, and that first input does nothing else.
+
 Fish stay under the surface as dark shapes until they leap. Fog rises off the water and drifts through the hills and trees on calm nights, and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
 
 Spend spare coins on lure paints and lantern glass in the tackle shop. They change the look only. The lake has a few secrets too.

@@ -108,6 +108,20 @@ function downpour(){
  }
  c.restore()
 }
+// Scheduled blackouts on the night clock (game minutes). Each one opens a
+// catch window for its own fish. The windows flicker for a few seconds first.
+const blackouts=[{at:150,cabins:[0],fish:CRAPPIE},{at:195,cabins:[1],fish:BURBOT},{at:240,cabins:[0,1],fish:EEL}],BLACKOUT_LEN=12
+function clockMin(){return 102+time/12}
+function blackout(){const m=clockMin();return blackouts.find(b=>m>=b.at&&m<b.at+BLACKOUT_LEN)||null}
+function cabinDark(i){
+ const m=clockMin()
+ for(const b of blackouts){
+  if(!b.cabins.includes(i))continue
+  if(m>=b.at&&m<b.at+BLACKOUT_LEN)return true
+  if(m>=b.at-.4&&m<b.at)return Math.sin(time*23+i)*Math.sin(time*7)>.1
+ }
+ return false
+}
 function calm(){return state==='ready'||state==='wait'}
 function skyStep(dt){
  fogStep(dt);hillStep(dt)
@@ -123,6 +137,8 @@ function skyStep(dt){
  bell=Math.max(0,bell-dt);if(frogHop>=0)frogHop+=dt;if(frogHop>1.4)frogHop=-1
  if(dawn()>0)sky.severe=false
  surgeStep(dt)
+ {const b=blackout(),id=b?b.at:0
+  if(id!==sky.blackout){sky.blackout=id;if(b&&calm())say(b.cabins.length>1?'EVERY LIGHT ON THE SHORE GOES OUT':'A CABIN LIGHT GOES OUT',2.4);if(b)tone(300,150,.4,.04)}}
  sky.rain+=(sky.target-sky.rain)*Math.min(1,dt*.12)
  if((sky.gustT-=dt)<=0){const was=sky.gustGoal;sky.gustGoal=sky.surge>.5?.8+.2*fx():sky.severe?.6+.4*fx():fx()*(.25+.75*p)*(sky.rain>.5?1:.45);sky.gustT=3+fx()*6;if(sky.gustGoal-was>.25)sky.shove=fx()<.5?-1:1}
  sky.gust+=(sky.gustGoal-sky.gust)*Math.min(1,dt*.9)
@@ -302,8 +318,8 @@ function skyDraw(){
   shade(563,388,1,1.1,52);shade(470,592,1.75,.62,175)
   c.restore()
  }
- cabinsOff.forEach((off,i)=>{
-  if(!off)return
+ cabinsOff.forEach((clicked,i)=>{
+  if(!clicked&&!cabinDark(i))return
   const b=cabins[i],[ru,rv,rw,rh]=b.ref
   c.save();c.globalCompositeOperation='multiply'
   shade(b.u+b.w/2,b.v+b.h/2,1.3,.7,b.w*.45)

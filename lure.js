@@ -22,6 +22,7 @@ function changeSpeed(n){
 canvas.addEventListener('wheel',e=>{
  if(panel.open||!e.deltaY)return
  e.preventDefault()
+ if(noteInput())return
  changeSpeed(speed-Math.sign(e.deltaY))
 },{passive:false})
 function stopWinding(){
@@ -98,6 +99,8 @@ function workLure(dt){
  if(casts>12&&fish!==LANTERN&&fx()<1/150){oddity();return}
  // In a severe storm, something huge sometimes takes the lure instead.
  if(sky.severe&&fish!==LANTERN&&fx()<.3)fish=STURGEON
+ // While the cabin lights are out on schedule, about one bite in three is that blackout's fish.
+ {const b=blackout();if(b&&fish!==LANTERN&&fish!==STURGEON&&fx()<1/3)fish=b.fish}
  // Legends only appear once the angler has some experience.
  boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false

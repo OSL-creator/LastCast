@@ -27,7 +27,7 @@ function crew(){
  }
  layer('M329 420L384 408L422 407L443 415L451 439L464 438L470 451L422 462L356 460L329 447Z')
  c.save()
- c.translate(358,439);c.rotate(-lean+.012*sin(time*2));c.translate(-358,-439+1.6*sin(time*2))
+ c.translate(358,439);c.rotate(-lean+.012*sin(time*2)+dozePose());c.translate(-358,-439+1.6*sin(time*2))
  layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L376 375L378 399L373 420L352 449L332 448L307 432L305 405L323 374L308 363Z')
  // Isolate the spool from the painted wrist. Only the animated hand turns the crank.
  line(373,401,406,378,'#1b1616',9)
@@ -51,7 +51,9 @@ function crew(){
  box(hx-4,hy-5,7,5,'#ffc290')
  box(hx-2,hy-5,4,2,'#ffe3a6')
  box(hx+1,hy,3,1,'#964927')
- c.restore();c.restore()
+ c.restore()
+ dozeDraw()
+ c.restore()
  // The lantern's painted reflection on the water takes the same colour.
  tintLamp(glass,566,585,.55,1.5,84)
  c.save();c.globalAlpha=light*.4;c.translate(565,551);c.scale(.47,1)
@@ -90,4 +92,56 @@ function tintLamp(glass,u,v,sx,sy,r){
  g.addColorStop(0,glass[2]);g.addColorStop(.35,glass[2]+'aa');g.addColorStop(1,glass[2]+'00')
  c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2)
  c.restore()
+}
+// Dozing: five minutes with no input while waiting or with the lure out, and
+// the angler slumps forward, nods and snores. Any input wakes him with a start
+// and a stretch; that first input does nothing else.
+const DOZE_AFTER=300
+let idle=0,asleep=false,doze=0,wake=0,snore=0
+function dozeStep(dt){
+ const calmState=state==='ready'||state==='wait'
+ if(!calmState||panel.open){
+  idle=0
+  // A bite startles him awake.
+  if(asleep&&!panel.open)rouse()
+ }else idle+=dt
+ if(!asleep&&idle>=DOZE_AFTER){asleep=true;egg('doze')}
+ doze=clamp(doze+dt*(asleep?.25:-1.5))
+ wake=Math.max(0,wake-dt)
+ if(asleep&&doze>.6&&(snore-=dt)<=0){snore=3.2;tone(96,72,.8,.02);tone(140,180,.5,.008,.9)}
+}
+function rouse(){asleep=false;wake=1.8;idle=0;tone(520,880,.12,.05)}
+function noteInput(){
+ idle=0
+ if(!asleep)return false
+ rouse();return true
+}
+// Extra rotation for the upper body: forward slump with nods, then a stretch back.
+function dozePose(){
+ const nod=doze*.07*Math.pow(Math.max(0,sin(time*.9)),6)
+ const k=wake>0?1-wake/1.8:0
+ const jolt=wake>1.55?-.08:0
+ const stretch=wake>0?-.16*Math.sin(Math.PI*k)*(k>.15?1:k/.15):0
+ return doze*.2+nod+jolt+stretch
+}
+function dozeDraw(){
+ if(doze>.3){
+  c.save();c.font='bold 22px monospace';c.fillStyle=cream
+  for(let i=0;i<3;i++){
+   const k=(time*.35+i/3)%1
+   c.globalAlpha=(doze-.3)/.7*Math.sin(Math.PI*k)
+   c.font='bold '+(14+k*14)+'px monospace'
+   c.fillText(i%2?'z':'Z',378+k*40+sin(time*2+i)*6,300-k*70)
+  }
+  c.restore()
+ }
+ if(wake>1.1){
+  c.save();c.globalAlpha=Math.min(1,(wake-1.1)/.3);c.font='bold 34px monospace';c.fillStyle=gold
+  c.fillText('!',372,292-(1.8-wake)*20);c.restore()
+ }
+ if(wake>0&&wake<1.1){
+  // A small yawn cloud.
+  c.save();c.globalAlpha=Math.sin(Math.PI*wake/1.1)*.6;c.font='italic 16px monospace';c.fillStyle=cream
+  c.fillText('yawn',386,300);c.restore()
+ }
 }

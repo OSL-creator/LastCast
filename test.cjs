@@ -258,6 +258,53 @@ const v5=await p.evaluate(()=>{
  let none=true
  for(let k=0;k<12;k++){speed=1;cast();press();until(()=>state!=='wait',5);release();if(fish===STURGEON)none=false;if(panel.open)closePanel()}
  check(none,'no sturgeon outside severe storms')
+ // Cabin blackouts: each fish bites only in its own window on the clock.
+ {const clock=m=>{time=(m-102)*12}
+  clock(140);check(!blackout()&&!cabinDark(0)&&!cabinDark(1),'lights on at 2:20')
+  clock(155);check(blackout().fish===CRAPPIE&&cabinDark(0)&&!cabinDark(1),'left cabin dark at 2:35')
+  clock(245);check(blackout().fish===EEL&&cabinDark(0)&&cabinDark(1),'both dark at 4:05')
+  const bites=m=>{const got=new Set()
+   for(let k=0;k<36;k++){if(panel.open)closePanel();clock(m);speed=1;cast();press();until(()=>state!=='wait',5);release();if(state==='bite')got.add(fish)}
+   return got}
+  const a=bites(155),b=bites(200),e=bites(245),n=bites(140)
+  check(a.has(CRAPPIE)&&!a.has(BURBOT)&&!a.has(EEL),'crappie window '+[...a])
+  check(b.has(BURBOT)&&!b.has(CRAPPIE)&&!b.has(EEL),'burbot window '+[...b])
+  check(e.has(EEL)&&!e.has(CRAPPIE)&&!e.has(BURBOT),'eel window '+[...e])
+  check(![CRAPPIE,BURBOT,EEL].some(f=>n.has(f)),'no blackout fish with the lights on '+[...n])
+  clock(130)}
+ if(panel.open)closePanel()
+ // Crappie: easing off passes, holding in the red tears the hook.
+ check(fightTo(CRAPPIE,-1,()=>{normal();if(tension>.72)held=false})==='net','crappie fight '+state+' '+note)
+ log.push(['Black crappie',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught'&&data.records['Black crappie']&&data.eggs.includes('blackout'),'land crappie');closePanel()
+ check(fightTo(CRAPPIE,-1,()=>{held=true})==='lost'&&note.includes('TORE'),'crappie tears '+note)
+ // Burbot: stop reeling while it plays dead; reeling makes it bolt.
+ check(fightTo(BURBOT,-1,()=>{normal();if(swim.still>0)held=false})==='net'&&swim.bolts===0,'burbot fight '+state+' '+note+' '+swim.bolts)
+ log.push(['Burbot',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught','land burbot');closePanel()
+ {let bolted=0;fightTo(BURBOT,-1,()=>{normal();bolted=Math.max(bolted,swim.bolts)});check(bolted>0,'burbot bolts when reeled '+bolted)}
+ if(panel.open)closePanel()
+ // Eel: let the line unwind before it kinks.
+ {let unwind=false
+  check(fightTo(EEL,-1,()=>{normal();if(swim.twist>.85)unwind=true;if(swim.twist<.3)unwind=false;if(unwind)held=false})==='net','eel fight '+state+' '+note)}
+ log.push(['American eel',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught','land eel');closePanel()
+ // Reeling on a nearly twisted line kinks it.
+ check(fightTo(EEL,-1,()=>{normal();if(fightTime>2){swim.twist=Math.max(swim.twist,.98);held=true}})==='lost'&&note.includes('KINK'),'eel kinks '+note)
+ if(panel.open)closePanel()
+ // Dozing: five idle minutes asleep, and the first input only wakes him.
+ reset();idle=0;asleep=false
+ for(let i=0;i<2990;i++)dozeStep(.1)
+ check(state==='ready'&&!asleep,'awake before five minutes')
+ for(let i=0;i<20;i++)dozeStep(.1)
+ check(asleep&&data.eggs.includes('doze'),'asleep after five minutes')
+ for(let i=0;i<40;i++)dozeStep(.1)
+ check(doze>.9&&dozePose()>.15,'slumped')
+ window.onkeydown({key:' ',repeat:false,preventDefault(){}})
+ check(!asleep&&wake>0&&state==='ready','key only wakes him '+state)
+ window.onkeydown({key:' ',repeat:false,preventDefault(){}})
+ check(state==='charge','next key casts '+state);held=false;reset()
+ asleep=true;state='bite';dozeStep(.1);check(!asleep,'a bite wakes him');reset()
  // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
  boss=-1;fish=1
  const common=[inGold(7/32),biteWindow(),netSpeed()]

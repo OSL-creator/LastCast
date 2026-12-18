@@ -11,11 +11,14 @@ const styles=[
  {speed:380,turn:12,leap:300,resist:.27,warning:'ROLL'},
  {speed:640,turn:13,leap:700,resist:.3,warning:'THRASH'},
  {speed:420,turn:9,leap:520,resist:.26,warning:'GLIMMER'},
- {speed:240,turn:4,leap:0,resist:.36,warning:'DEEP ROLL'}
+ {speed:240,turn:4,leap:0,resist:.36,warning:'DEEP ROLL'},
+ {speed:200,turn:3,leap:0,resist:.24,warning:'SOFT RUN'},
+ {speed:230,turn:2.5,leap:0,resist:.32,warning:'BURBOT DIVE'},
+ {speed:260,turn:5,leap:0,resist:.3,warning:'EEL ROLL'}
 ]
 let swim
 function newFish(){
- swim={vy:0,vx:0,z:0,vz:0,load:0,tail:0,tilt:0,kick:0,run:0,final:false,
+ swim={grace:0,twist:0,tear:0,still:0,nap:4,stillHeld:0,bolts:0,vy:0,vx:0,z:0,vz:0,load:0,tail:0,tilt:0,kick:0,run:0,final:false,
        elapsed:0,window:0,impact:0,landings:0,launch:false,reversed:false}
  trail=[]
 }
@@ -95,6 +98,21 @@ function advanceFish(dt){
     // A slow, armoured roll along the bottom.
     turn=.6+.4*Math.sin(t*1.5)
     effort=1.05+.15*Math.sin(t*2.4)
+    break
+   case 10:
+    // Crappie: short, light darts.
+    turn=.8+.3*Math.sin(t*6)
+    effort=.85+.1*Math.sin(t*5)
+    break
+   case 11:
+    // Burbot: a heavy, sullen dive.
+    turn=.5+.3*Math.sin(t*1.2)
+    effort=1+.2*Math.sin(t*1.8)
+    break
+   case 12:
+    // Eel: a writhing, corkscrewing run.
+    turn=1.1+.6*Math.sin(t*9)
+    effort=.95+.2*Math.sin(t*7)
     break
   }
  }

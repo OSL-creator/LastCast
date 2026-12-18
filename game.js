@@ -15,8 +15,12 @@ const species=[
  // Hidden. Only rises to a lure cast into moonlight.
  ['Lantern fish',3,1,2,.5,'#9fe8e0','#fff6c8'],
  // Hidden. Only comes up from the deep during a severe storm.
- ['Lake sturgeon',40,2.2,2,.7,'#6d7a7e','#b8c2c0']]
-const REGULAR=8, LANTERN=8, STURGEON=9
+ ['Lake sturgeon',40,2.2,2,.7,'#6d7a7e','#b8c2c0'],
+ // Hidden. Each bites only while the cabin lights are out on schedule.
+ ['Black crappie',2,.8,2.2,.5,'#9aa58a','#2f3a33'],
+ ['Burbot',8,1.4,2.4,.62,'#7d6e4c','#4a3d28'],
+ ['American eel',4,1.6,2,.6,'#5e6a4a','#c9c39a']]
+const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
@@ -194,10 +198,12 @@ function fight(dt){
   }else{phase='rest';remaining=rest*(.84+rand()*.32);counter=false;tone(435,320)}
  }
  const running=phase==='run', opposed=rod*dir<-.45
- const pull=advanceFish(dt)
+ // A burbot playing dead hardly pulls at all.
+ const pull=advanceFish(dt)*(swim.still>0?.1:1)
  let extra=0
  if(fish===5)extra=pumpCatfish(dt,running)
  if(boss===2)extra+=weedSnag(dt)
+ if(fish===BURBOT)burbotStill(dt)
  // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
  if(swim.jolt>0){swim.jolt-=dt;extra+=held?4:.35}
  // Reel torque and fish pull load the rod. Drag bleeds pressure as the spool slips.
@@ -207,10 +213,21 @@ function fight(dt){
   tension+=dt*(Math.max(0,.26-tension)*6-Math.max(0,tension-.73)*6)
   tension=clamp(tension,.13,.96)
  }
- const danger=tension>=1||tension<.105
+ // A slack line is safe while a burbot plays dead, and for a moment after.
+ const danger=tension>=1||tension<.105&&!(swim.still>0||swim.grace>0)
  stress=Math.max(0,stress+dt*(danger?1:-2))
  if(danger)mistakes+=dt
  if(stress>(tension>=1?.34+.08*data.gear[0]:.65+(perfect?.26:0)))return lose(tension>=1?'LINE SNAPPED':'LOOSE HOOK',tension>=1?(fish===5?'PUMP WITH SHORT LIFTS':'LET GO ON RUNS'):'REEL SOONER')
+ // Black crappie: a paper mouth tears if the line stays in the red.
+ if(fish===CRAPPIE){
+  swim.tear=tension>.8?(swim.tear||0)+dt:Math.max(0,(swim.tear||0)-dt*2)
+  if(swim.tear>.35)return lose('HOOK TORE OUT','PAPER MOUTH  /  STAY OUT OF THE RED')
+ }
+ // American eel: reeling twists the line. Let go to let it unwind.
+ if(fish===EEL){
+  swim.twist=clamp((swim.twist||0)+dt*(held?.3:-.5))
+  if(swim.twist>=1)return lose('LINE KINKED','LET IT UNWIND')
+ }
  // Thunderback shakes a slack hook loose while airborne.
  if(boss===1){
   swim.slackAir=swim.z>20&&tension<.3?(swim.slackAir||0)+dt:0
@@ -229,6 +246,24 @@ function fight(dt){
   if(fish===7){enter('eight');eight={done:0,want:-1,cx:x,cy:y,need:boss===7?6:4,a0:0,t0:-1};say('IT CIRCLES THE BOAT',1.2)}
   else enter('net')
  }
+}
+// Burbot: goes still now and then. Reeling while it lies still makes it bolt.
+function burbotStill(dt){
+ const s=swim
+ if(s.still>0){
+  s.still-=dt
+  if(held)s.stillHeld=(s.stillHeld||0)+dt
+  if(s.still<=0){
+   s.grace=1
+   if(s.stillHeld>.35){s.bolts=(s.bolts||0)+1;dist=Math.min(800,dist+90);tension=Math.min(1.05,tension+.3);say('IT BOLTS!',.9);splash(20);shake=8}
+   else say('IT WAKES',.6)
+   s.stillHeld=0
+  }
+  return
+ }
+ s.grace=Math.max(0,(s.grace||0)-dt)
+ s.nap=(s.nap??4)-dt
+ if(phase==='rest'&&s.nap<=0&&!s.final){s.still=1.6+rand()*.6;s.nap=5+rand()*3;say('IT WENT STILL  /  STOP REELING',1.4);tone(200,160,.3,.05)}
 }
 // Catfish dive: short lifts gain on the fish, a lift held too long overloads the line.
 function pumpCatfish(dt,running){
@@ -302,6 +337,7 @@ function step(dt){
  case 'lost':if(age>2.2)reset()
  }
  skyStep(dt)
+ dozeStep(dt)
 }
 
 function modal(title,body,buttons){
@@ -339,6 +375,7 @@ function land(){
  }
  if(fish===LANTERN)egg('lantern')
  if(fish===STURGEON)egg('sturgeon')
+ if(fish>=CRAPPIE)egg('blackout')
  data.coins+=coins
  save()
  let news=''
@@ -359,15 +396,21 @@ function book(){
  })
  const lr=data.records[species[LANTERN][0]]
  if(lr)rows.push('<div class="row"><div>Lantern fish ✦<small>It only rises to moonlight.</small></div><small>?? kg · ×'+lr.n+'</small></div>')
- const sr=data.records[species[STURGEON][0]]
- if(sr)rows.push('<div class="row"><div>Lake sturgeon ⚡<small>Comes up from the deep in severe storms. Feels every thunderclap.</small></div><small>'+sr.kg+' kg · ×'+sr.n+'</small></div>')
+ // Hidden fish appear in the journal once caught.
+ ;[[STURGEON,'⚡','Comes up from the deep in severe storms. Feels every thunderclap.'],
+  [CRAPPIE,'☾','Bites while the left cabin is dark, around 2:30. Paper mouth: stay out of the red.'],
+  [BURBOT,'☾','Bites while the right cabin is dark, around 3:15. Plays dead: stop reeling when it goes still.'],
+  [EEL,'☾','Bites when both cabins go dark, around 4:00. Twists the line: let it unwind.']].forEach(([i,mark,text])=>{
+  const r=data.records[species[i][0]]
+  if(r)rows.push('<div class="row"><div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
+ })
  const legends=bosses.filter(b=>unlocked(b.fish)).map(b=>{
   const kg=data.bosses[b.name]
   return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():b.storm?'A pike that only bites in thunderstorms':'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
  modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+
-  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel.<br><i>The old-timers say something answers the moon on clear nights.</i></p>',[['Back',closePanel]])
+  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out.</i></p>',[['Back',closePanel]])
 }
 function shop(){
  const gear=['Braided line','Swift reel','Wide hook'].map((name,i)=>{
@@ -428,9 +471,11 @@ soundIcon()
 for(const [id,fn] of Object.entries({sound:mute,book,shop,pause}))document.querySelector('#'+id).onclick=fn
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 function move(e){const r=canvas.getBoundingClientRect();if(!panel.open)steer((e.clientY-r.top)*941/r.height)}
-canvas.onpointermove=e=>{move(e);twitch(e)}
+canvas.onpointermove=e=>{noteInput();move(e);twitch(e)}
 canvas.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return
+ // The first input after the angler dozes off only wakes him.
+ if(noteInput())return
  move(e)
  // Clicks on the boat between casts go to the lantern and the angler, not the rod.
  const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*W/r.width,v=(e.clientY-r.top)*H/r.height
@@ -442,6 +487,7 @@ canvas.onpointercancel=()=>{held=false;if(state==='charge')reset()}
 let typed=''
 window.onkeydown=e=>{
  if(panel.open||e.repeat||state==='title')return
+ if(noteInput())return
  typed=(typed+e.key.toLowerCase()).slice(-4)
  if(typed==='loon'){callLoon();typed=''}
  if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}

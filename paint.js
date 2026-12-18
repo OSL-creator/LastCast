@@ -52,8 +52,8 @@ function lakeView(){
  }
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8][fish]
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34][fish]
  if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
@@ -193,6 +193,14 @@ function hud(){
   if(fish===4&&canCounter()&&swim.reversed)hint='TURN!  /  MOVE '+(dir>0?'UP':'DOWN')
   if(fish===5&&phase==='run')hint=swim.hold>.8?'DROP THE ROD':held?'LIFT…':'PUMP  /  SHORT LIFTS'
   if(swim.snag)hint='SNAGGED  /  LET GO'
+  if(fish===CRAPPIE&&tension>.8)hint='PAPER MOUTH  /  EASE OFF'
+  if(swim.still>0)hint='IT WENT STILL  /  STOP REELING'
+  if(fish===EEL){
+   hint=swim.twist>.7?'LINE TWISTING  /  LET IT UNWIND':hint
+   c.fillStyle='#0008';c.fillRect(640,58,300,10)
+   c.fillStyle=swim.twist>.7?red:'#9fc4b0';c.fillRect(640,58,300*swim.twist,10)
+   label('TWIST',66,16,cream,604)
+  }
   if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
   if((boss===8||fish===STURGEON)&&sky.thunder>0&&sky.thunder<.45)hint='THUNDER COMING  /  LET GO'
   if(swim.jolt>0)hint='THUNDER!  /  LET GO'

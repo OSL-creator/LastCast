@@ -12,6 +12,8 @@ function crew(){
  c.clip(new Path2D('M116 350H260L300 372H506V323H651V433L608 498L510 514L273 540L265 546H215V540H115Z'))
  c.drawImage(boat,0,0,W,H)
  c.restore()
+ // Recolour the painted lantern itself, so the glass from the shop shows.
+ tintLamp(glass,564,386,1,1.2,50)
  c.save()
  c.globalCompositeOperation='lighter'
  c.globalAlpha=light
@@ -48,6 +50,8 @@ function crew(){
  box(hx-2,hy-5,4,2,'#ffe3a6')
  box(hx+1,hy,3,1,'#964927')
  c.restore();c.restore()
+ // The lantern's painted reflection on the water takes the same colour.
+ tintLamp(glass,566,585,.55,1.5,84)
  c.save();c.globalAlpha=light*.4;c.translate(565,551);c.scale(.47,1)
  glow(0,0,91,glass[2]+'60');c.restore()
 }
@@ -72,5 +76,16 @@ function sleeve(ax,ay,bx,by,r1,r2,upper){
   if(fold<4)box(i,3+fold,1,4,'#753a0a')
   if(!upper&&k>.84)box(i,-r,1,r*2,k>.94?'#573110':'#ac630b')
  }
+ c.restore()
+}
+// The boat art paints the lantern amber. 'color' blending keeps its brightness
+// and swaps the hue for the chosen glass, fading out from the centre.
+function tintLamp(glass,u,v,sx,sy,r){
+ if(glass===lamps.amber||sky.lamp<.02)return
+ c.save();c.globalCompositeOperation='color';c.globalAlpha=sky.lamp*.85
+ c.translate(u,v);c.scale(sx,sy)
+ const g=c.createRadialGradient(0,0,0,0,0,r)
+ g.addColorStop(0,glass[2]);g.addColorStop(.35,glass[2]+'aa');g.addColorStop(1,glass[2]+'00')
+ c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2)
  c.restore()
 }

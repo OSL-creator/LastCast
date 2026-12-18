@@ -25,6 +25,7 @@ function lakeView(){
   c.drawImage(boat,0,j,W,4,shift,j,W,4)
  }
  moonPath()
+ fogDraw()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -32,9 +33,10 @@ function lakeView(){
   glow(u,(152+27*sin(i*46+time*.29))/.19,140+80*sin(i*3),'#98cef132')
  }
  c.restore()
- const drops=Math.round(rain.length*clamp(sky.rain*1.1)),slant=4+sky.gust*18
+ // A severe storm doubles the rain and drives it sideways.
+ const drops=Math.round(rain.length*clamp(sky.rain*1.1))*(sky.severe?2:1),slant=4+sky.gust*18
  for(let i=0;i<drops;i++){
-  const p=rain[i]
+  const p=i<rain.length?rain[i]:{...rain[i-rain.length],x:rain[i-rain.length].x+37,offset:rain[i-rain.length].offset+.9}
   let k=(time+p.offset)%1.76-.83
   if(k<0){
    let u=p.x-k*p.speed*(.15+sky.gust*.3),v=p.y+k*p.speed
@@ -48,8 +50,8 @@ function lakeView(){
  }
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1][fish]
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8][fish]
  if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
@@ -68,6 +70,8 @@ function drawFish(u,v,angle,scale=1){
    if(fish===3&&i>9&&i%4===0)box(i,center-4,2,3,'#ffd273')
    if(fish===4&&i>11&&i%4===2)box(i,center-3,2,2,'#f9e5a6')
    if(fish===7&&i>9&&i%5===0)box(i,center-h+1,2,h,'#2f4632')
+   // Sturgeon: a row of bony plates along the back.
+   if(fish===STURGEON&&i>8&&i%4===0)box(i,center-h-1,2,3,'#d6dcd8')
    if(fish===LANTERN&&i%6===3)box(i,center-2,2,2,'#fffbd8')
    if(i>10&&i%3===1)box(i,center-Math.floor(1+Math.abs(sin(i*2))*(h-2)),1,1,'#243747')
   }
@@ -110,15 +114,20 @@ function tackle(){
   }
   c.globalAlpha=1
   const shakeHead=run&&fish===2?sin(time*43)*.24:0
-  d=y-21-swim.z+sin(swim.tail*.5)*5
+  // Below the surface the fish is a dim, wavering shape. Only a leap shows it in full.
+  const sub=state==='net'?.5:clamp(1-swim.z/18)
+  d=y-21-swim.z+sin(swim.tail*.5)*5+sub*10
   if(swim.z>15){
    c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
   }
   // Diving catfish and Ghostgill on a run sink out of sight.
   const hidden=run&&(fish===5||boss===0)
-  c.globalAlpha=hidden?(boss===0?.12:.45):1
-  drawFish(a,d,swim.tilt+shakeHead,(boss>=0?1.22:1)*(.75+Math.min(fish,4)*.055+weight/species[fish][1]*.06))
-  c.globalAlpha=1
+  const size=(boss>=0?1.22:1)*(.75+Math.min(fish,4)*.055+weight/species[fish][1]*.06)
+  c.globalAlpha=(hidden?(boss===0?.12:.45):1)*(1-sub*.42)
+  if(sub>.05)c.filter='brightness('+(1-sub*.5).toFixed(2)+') saturate('+(1-sub*.65).toFixed(2)+')'
+  drawFish(a+sin(time*6)*2.5*sub,d,(swim.tilt+shakeHead)*(1-sub*.6),size)
+  c.filter='none';c.globalAlpha=1
+  if(sub>.05)underwater(a,d,size,sub)
  }
  c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+a)/2,(ty+d)/2+(fighting?45*(1-clamp(tension*2))+sin(time*58)*swim.load*7:19),a,d)
  c.strokeStyle=fighting&&tension>.86?red:cream;c.lineWidth=2;c.stroke()
@@ -169,6 +178,7 @@ function hud(){
  else if(state==='bite'){
   if(boss>=0)label('LEGEND · '+bossOf().name.toUpperCase(),y-118,26,red,Math.min(x,1490))
   label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
+  if(rare()&&!guided)label('RARE  /  TIGHT WINDOW',y-38,20,red,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
  }else if(state==='fight'){
   let hint=phase==='warn'?'RELEASE NOW':canCounter()?'MOVE '+(dir>0?'UP':'DOWN')+' TO COUNTER':phase==='run'&&!counter?'LET IT RUN':held?'REELING':'HOLD TO REEL'
@@ -176,12 +186,14 @@ function hud(){
    arrow()
    label('MOVE THE MOUSE OR TAP THE ARROW KEY',843,22,cream)
   }
-  if(phase==='warn')hint=(swim.final?'LAST PUSH':styles[fish].warning)+(held?'  /  RELEASE NOW':'  /  WAIT FOR ARROW')
+  if(phase==='warn')hint=styles[fish].warning+(held?'  /  RELEASE NOW':'  /  WAIT FOR ARROW')
   if(fish===4&&phase==='run'&&!swim.reversed&&counter&&swim.elapsed>.33)hint='TURN COMING  /  RELEASE'
   if(fish===4&&canCounter()&&swim.reversed)hint='TURN!  /  MOVE '+(dir>0?'UP':'DOWN')
   if(fish===5&&phase==='run')hint=swim.hold>.8?'DROP THE ROD':held?'LIFT…':'PUMP  /  SHORT LIFTS'
   if(swim.snag)hint='SNAGGED  /  LET GO'
   if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
+  if((boss===8||fish===STURGEON)&&sky.thunder>0&&sky.thunder<.45)hint='THUNDER COMING  /  LET GO'
+  if(swim.jolt>0)hint='THUNDER!  /  LET GO'
   if(tension>.91 && !canCounter())hint='RELEASE!'
   if(tension<.18 && phase==='rest')hint='REEL NOW!'
   if(boss>=0)label(bossOf().name.toUpperCase(),140,24,red)
@@ -192,10 +204,10 @@ function hud(){
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
  }else if(state==='eight'){
   arrow()
-  label('FIGURE EIGHT '+eight.done+'/4  /  SWEEP '+(eight.want<0?'UP':'DOWN'),791,32,gold)
-  gauge(1-age/(guided?10:7),k=>k<.25?'#ed6550':ice)
+  label('FIGURE EIGHT '+eight.done+'/'+eight.need+'  /  SWEEP '+(eight.want<0?'UP':'DOWN'),791,32,gold)
+  gauge(1-age/((guided?10:7)*eight.need/4),k=>k<.25?'#ed6550':ice)
  }else if(state==='net'){
-  label('ONE CHANCE  /  CLICK IN GOLD',830)
+  label((rare()&&!guided?'RARE  /  ':'')+'ONE CHANCE  /  CLICK IN GOLD',830)
   gauge(netPosition(),k=>inGold(k)?gold:'#457a89')
  }
  if(ttl>0)label(note,state==='lost'?832:714,32,ice)
@@ -224,3 +236,20 @@ Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
  document.querySelector('#play').textContent='Play'
  requestAnimationFrame(frame)
 }).catch(loadError)
+// Water over a submerged fish: a cool depth tint and drifting surface glints.
+function underwater(u,v,size,sub){
+ const len=165*size
+ c.save()
+ c.globalCompositeOperation='multiply';c.globalAlpha=sub*.75
+ c.translate(u+len*.42,v);c.scale(1,.3)
+ const g=c.createRadialGradient(0,0,0,0,0,len*.62)
+ g.addColorStop(0,'#3f6f94');g.addColorStop(1,'#ffffff')
+ c.fillStyle=g;c.fillRect(-len,-len,len*2,len*2)
+ c.restore()
+ c.save();c.globalAlpha=sub*.32
+ for(let i=0;i<7;i++){
+  const k=(time*.35+i/7)%1
+  box(u+k*len,v-14+(i%3)*9+sin(time*3+i)*2,16+(i%2)*10,2,ice)
+ }
+ c.restore()
+}

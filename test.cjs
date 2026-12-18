@@ -211,14 +211,58 @@ const v5=await p.evaluate(()=>{
  aim=470;rod=0
  const coins=data.coins
  for(let b=0;b<bosses.length;b++){
-  const end=fightTo(bosses[b].fish,b,bosses[b].fish===5?pump:normal)
+  // Stormcaller: let go just before the thunder lands until the jolt has passed.
+  const storm=()=>{normal();if(sky.thunder>0&&sky.thunder<.4||swim.jolt>0)held=false}
+  let end=fightTo(bosses[b].fish,b,bosses[b].fish===5?pump:b===8?storm:normal)
+  if(end==='eight'){
+   check(eight.need===(b===7?6:4),'eight passes '+bosses[b].name)
+   for(let i=0;i<12*120&&state==='eight';i++){aim=eight.want<0?280:650;step(1/120)}
+   end=state;aim=470;rod=0
+  }
   check(end==='net',bosses[b].name+' '+end+' '+note)
   log.push([bosses[b].name,fightTime.toFixed(1),counters,swim.run])
   if(b===2)check(swim.weeds!==undefined,'duchess snags')
   until(()=>inGold(netPosition()),3);press();check(state==='caught','land '+bosses[b].name)
   closePanel()
  }
- check(Object.keys(data.bosses).length===5&&data.coins>coins+1500,'legends recorded and paid '+(data.coins-coins))
+ check(Object.keys(data.bosses).length===bosses.length&&data.coins>coins+300*bosses.length,'legends recorded and paid '+(data.coins-coins))
+ // Holding through the thunder snaps the line on Stormcaller.
+ check(fightTo(4,8,normal)==='lost'&&note.includes('SNAPPED'),'stormcaller punishes holding '+state+' '+note)
+ // Stormcaller only bites in a storm; the others keep their usual odds.
+ sky.rain=.35;let calmPicks=new Set()
+ for(let i=0;i<3000;i++)calmPicks.add(pickLegend(4))
+ sky.rain=1;let stormPicks=new Set()
+ for(let i=0;i<400;i++)stormPicks.add(pickLegend(4))
+ sky.rain=.35
+ check(!calmPicks.has(8)&&calmPicks.has(3)&&stormPicks.has(8),'stormcaller only in storms')
+ // Severe storms last longer, and only they bring up the lake sturgeon.
+ severeStorm();check(sky.severe&&sky.target===1&&sky.next>=150,'severe storm')
+ let sturgeon=false
+ for(let k=0;k<30&&!sturgeon;k++){
+  if(panel.open)closePanel()
+  speed=1;cast();press();until(()=>state!=='wait',5);release()
+  sturgeon=state==='bite'&&fish===STURGEON
+ }
+ check(sturgeon,'sturgeon bites in a severe storm')
+ const stormy=()=>{normal();if(sky.thunder>0&&sky.thunder<.4||swim.jolt>0)held=false}
+ check(fightTo(STURGEON,-1,stormy)==='net','sturgeon fight '+state+' '+note)
+ log.push(['Lake sturgeon',fightTime.toFixed(1),counters,swim.run])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught'&&data.records['Lake sturgeon']&&data.eggs.includes('sturgeon'),'land sturgeon');closePanel()
+ sky.severe=false;sky.target=sky.rain=.35;sky.next=1e9
+ let none=true
+ for(let k=0;k<12;k++){speed=1;cast();press();until(()=>state!=='wait',5);release();if(fish===STURGEON)none=false;if(panel.open)closePanel()}
+ check(none,'no sturgeon outside severe storms')
+ // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
+ boss=-1;fish=1
+ const common=[inGold(7/32),biteWindow(),netSpeed()]
+ fish=7
+ check(common[0]&&!inGold(9.9/32)&&inGold(10/32)&&inGold(21.9/32)&&!inGold(22/32)&&biteWindow()<common[1]&&netSpeed()>common[2],'rare windows')
+ fish=1;boss=5;check(!inGold(9/32),'legends are rare');boss=-1
+ // Glasseye taps twice; striking the second tap still spooks it.
+ fish=6;boss=6;tapsLeft=2;enter('tap');advance(1.1);check(state==='tap','second tap')
+ press();check(state==='lost'&&note.includes('SPOOKED'),'glasseye spooks')
+ fish=6;boss=6;tapsLeft=2;enter('tap');advance(2.2);check(state==='bite','glasseye takes after two taps')
+ boss=-1
  // Trophies pay only once.
  data.trophies={}
  fish=0;boss=-1;weight=1.15;accurate=perfect=true;counters=2;mistakes=0;fightTime=5
@@ -227,6 +271,15 @@ const v5=await p.evaluate(()=>{
  check(first-second===240&&data.trophies.Bluegill.join()==='1,1,1','trophy bonus once '+first+' '+second)
  // Oddities, the lantern, the moon and the Lantern fish.
  oddity();check(data.odd.length===1&&panel.open,'oddity');closePanel()
+ // Three casts into the torii reflection ring the bell and pay once.
+ let c1=data.coins
+ for(let k=0;k<3;k++){reset();x=TORII_X;y=300;castLure()}
+ check(data.eggs.includes('bell')&&data.coins===c1+25&&bell>0,'torii bell')
+ for(let k=0;k<3;k++){reset();x=TORII_X;y=300;castLure()}
+ check(data.coins===c1+25,'bell pays once')
+ // Dawn clears the sky.
+ reset();const t0=time;time=DAWN_TIME+200;sky.target=1;skyStep(1/30)
+ check(data.eggs.includes('dawn')&&sky.target===0,'dawn');time=t0;dawnSeen=false
  reset();blowOut();check(sky.out>0,'lantern out');relight();check(sky.out===0,'relight')
  sky.target=sky.rain=0;sky.next=999;moonStreak=0
  for(let k=0;k<3;k++){reset();x=1300;y=460;castLure()}
@@ -255,6 +308,13 @@ await p.evaluate(()=>{panel.close();reset()})
 for(let i=0;i<5;i++)await mouse.click(380*1152/1672,400*648/941)
 assert.deepEqual(await p.evaluate(()=>[data.eggs.includes('thermos'),state]),[true,'ready'])
 console.log('PASS loon and thermos')
+// Cabin lights and the frog in the net respond to real clicks.
+const toPage=(u,v)=>[u*1152/1672,v*648/941]
+await mouse.click(...toPage(520,93))
+await mouse.click(...toPage(1512,98))
+await mouse.click(...toPage(196,405));await mouse.click(...toPage(196,405));await mouse.click(...toPage(196,405))
+assert.deepEqual(await p.evaluate(()=>[data.eggs.includes('cabins'),data.eggs.includes('frog'),frogHop>=0,state]),[true,true,true,'ready'])
+console.log('PASS cabin lights and frog')
 // An old version 1 save keeps its progress and earns trophies from its records.
 await p.evaluate(()=>localStorage.setItem(key,JSON.stringify({coins:50,streak:0,best:3,records:{Bluegill:{n:2,kg:1.1,score:80,grade:'A'}},gear:[1,0,0],mute:false,trained:true})))
 await p.reload()

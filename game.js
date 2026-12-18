@@ -13,15 +13,33 @@ const species=[
  ['Walleye',5,.9,1.8,.55,'#b5a35c','#efe3a8'],
  ['Muskellunge',25,1.2,1.5,.86,'#8f9f78','#3e5440'],
  // Hidden. Only rises to a lure cast into moonlight.
- ['Lantern fish',3,1,2,.5,'#9fe8e0','#fff6c8']]
-const REGULAR=8, LANTERN=8
+ ['Lantern fish',3,1,2,.5,'#9fe8e0','#fff6c8'],
+ // Hidden. Only comes up from the deep during a severe storm.
+ ['Lake sturgeon',40,2.2,2,.7,'#6d7a7e','#b8c2c0']]
+const REGULAR=8, LANTERN=8, STURGEON=9
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
  {fish:2,name:'Thunderback',trick:'THROWS SLACK HOOKS IN THE AIR'},
  {fish:3,name:'The Duchess',trick:'DIVES INTO THE WEEDS'},
  {fish:4,name:'Old Ironjaw',trick:'TURNS THREE TIMES'},
- {fish:5,name:'Rusthook',trick:'SULKS DEEP AND LONG'}]
+ {fish:5,name:'Rusthook',trick:'SULKS DEEP AND LONG'},
+ {fish:0,name:'Sunny Jim',trick:'DARTS SO FAST COUNTERS ARE HALF AS LONG'},
+ {fish:6,name:'Glasseye',trick:'TAPS TWICE BEFORE THE TAKE'},
+ {fish:7,name:'The Widow',trick:'SIX PASSES, AND SHE CHANGES DIRECTION'},
+ {fish:4,name:'Stormcaller',trick:'BITES IN STORMS, THUNDER JOLTS THE LINE',storm:true}]
+// Ordinary legends turn up on about 8% of bites once the angler has landed 8 fish.
+// Stormcaller only bites in a thunderstorm, and then on a quarter of pike bites.
+function pickLegend(f){
+ if(totalCatches()<8)return -1
+ const pool=bosses.map((_,i)=>i).filter(i=>bosses[i].fish===f&&(!bosses[i].storm||storming()))
+ const wild=pool.find(i=>bosses[i].storm)
+ if(wild!==undefined&&fx()<.25)return wild
+ const calm=pool.filter(i=>!bosses[i].storm)
+ return calm.length&&fx()<.08?calm[Math.floor(fx()*calm.length)]:-1
+}
+// Legends, muskellunge and the Lantern fish give a shorter bite and a narrower net.
+function rare(){return boss>=0||fish>=7}
 const unlockRules={
  5:{text:'Catch all five lake species',test:()=>[0,1,2,3,4].every(i=>caughtCount(i)),progress:()=>[0,1,2,3,4].filter(i=>caughtCount(i)).length+'/5 species'},
  6:{text:'Land 10 fish',test:()=>totalCatches()>=10,progress:()=>Math.min(10,totalCatches())+'/10 fish'},
@@ -101,7 +119,7 @@ let state='title',age=0,time=0,held=false,aim=445,power=0,x=1200,y=445,
  spotX=1240,spotY=445,fish=1,weight,accurate=false,perfect=false,tension=.5,dist,energy,stress,
  phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,
  note='',ttl=0,shake=0,particles=[],trail=[],
- boss=-1,eight=null,casts=0
+ boss=-1,eight=null,casts=0,tapsLeft=1
 // Atmosphere and secrets draw from their own sequence so they never shift gameplay randomness.
 let fxSeed=(Date.now()%2147483647)||1
 const fx=()=>(fxSeed=fxSeed*16807%2147483647)/2147483647
@@ -158,10 +176,10 @@ function steer(value){
  }
 }
 function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
-// The middle 18 of the 32 gauge segments are gold.
-function inGold(k){return k>=7/32&&k<25/32}
-function netSpeed(){return guided?2:3.7}
-function biteWindow(){return guided?3:1.12+.12*data.gear[2]}
+// The middle 18 of the 32 gauge segments are gold, or the middle 12 for rare fish.
+function inGold(k){return rare()&&!guided?k>=10/32&&k<22/32:k>=7/32&&k<25/32}
+function netSpeed(){return guided?2:rare()?4.6:3.7}
+function biteWindow(){return guided?3:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2]}
 function fight(dt){
  // Slow the lesson's counter window without ever stopping flight or line physics.
  if(guided && phase==='run' && !counter)dt*=.58
@@ -180,6 +198,8 @@ function fight(dt){
  let extra=0
  if(fish===5)extra=pumpCatfish(dt,running)
  if(boss===2)extra+=weedSnag(dt)
+ // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
+ if(swim.jolt>0){swim.jolt-=dt;extra+=held?4:.35}
  // Reel torque and fish pull load the rod. Drag bleeds pressure as the spool slips.
  tension=clamp(tension+dt*((held?.53:-.18)+pull+extra-.61*tension-data.gear[0]*.035),0,1.1)
  if(guided){
@@ -206,7 +226,7 @@ function fight(dt){
  }
  if(dist<=0&&swim.final&&remaining>0&&phase==='rest'&&swim.z===0){
   phase='rest';ttl=0;chord(523,784)
-  if(fish===7){enter('eight');eight={done:0,want:-1,cx:x,cy:y};say('IT CIRCLES THE BOAT',1.2)}
+  if(fish===7){enter('eight');eight={done:0,want:-1,cx:x,cy:y,need:boss===7?6:4,a0:0,t0:-1};say('IT CIRCLES THE BOAT',1.2)}
   else enter('net')
  }
 }
@@ -241,13 +261,15 @@ function weedSnag(dt){
 }
 // Musky at the boat: trace the figure eight until it gives up, then net it.
 function figureEight(){
- const e=eight,limit=guided?10:7
- const a=age*2.6
+ const e=eight,limit=(guided?10:7)*e.need/4
+ // The Widow reverses halfway and circles back faster.
+ const a=e.t0<0?age*2.6:e.a0-(age-e.t0)*3.6
  x=e.cx-20+95*Math.sin(a);y=455+70*Math.sin(2*a);swim.vy=140*Math.cos(2*a);swim.tail+=.3
  dir=e.want<0?1:-1
  if(e.want<0&&aim<330||e.want>0&&aim>610){
   e.done++;e.want*=-1;tone(520+e.done*90,700+e.done*90,.12);splash(8)
-  if(e.done>=4){enter('net');say('IT TIRES',.8);chord(523,784)}
+  if(boss===7&&e.done===3){e.a0=a;e.t0=age;say('SHE TURNS!',1);splash(16);shake=6}
+  if(e.done>=e.need){enter('net');say('IT TIRES',.8);chord(523,784)}
  }else if(age>limit)lose('MUSKY SHOOK FREE','KEEP THE EIGHT GOING')
 }
 function step(dt){
@@ -268,7 +290,12 @@ function step(dt){
    if(accurate){say('PERFECT CAST',.88);chord(523,784)}
   }break
  case 'wait':workLure(dt);break
- case 'tap':if(age>1.05){enter('bite');splash(18);chord(880,1175)}break
+ case 'tap':
+  if(age>1.05){
+   // Glasseye taps twice before the take.
+   if(--tapsLeft>0){enter('tap');splash(5);tone(700,640,.06,.05)}
+   else{enter('bite');splash(18);chord(880,1175)}
+  }break
  case 'bite':if(age>biteWindow())lose('MISSED BITE','CLICK ON HOOK');break
  case 'fight':fight(dt);break
  case 'eight':figureEight();break
@@ -311,6 +338,7 @@ function land(){
   coins+=first?300:100;extras.unshift('LEGEND LANDED · '+b.name+' (+'+(first?300:100)+')')
  }
  if(fish===LANTERN)egg('lantern')
+ if(fish===STURGEON)egg('sturgeon')
  data.coins+=coins
  save()
  let news=''
@@ -331,9 +359,11 @@ function book(){
  })
  const lr=data.records[species[LANTERN][0]]
  if(lr)rows.push('<div class="row"><div>Lantern fish ✦<small>It only rises to moonlight.</small></div><small>?? kg · ×'+lr.n+'</small></div>')
+ const sr=data.records[species[STURGEON][0]]
+ if(sr)rows.push('<div class="row"><div>Lake sturgeon ⚡<small>Comes up from the deep in severe storms. Feels every thunderclap.</small></div><small>'+sr.kg+' kg · ×'+sr.n+'</small></div>')
  const legends=bosses.filter(b=>unlocked(b.fish)).map(b=>{
   const kg=data.bosses[b.name]
-  return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
+  return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():b.storm?'A pike that only bites in thunderstorms':'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
  modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+

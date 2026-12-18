@@ -58,11 +58,15 @@ Aim for the gold ring to attract fish faster. Retrieve the lure all the way with
 
 Each of the eight species has three trophies: catch one, land one at 80% or more of its top weight, and earn an A grade. Each trophy pays a one-time coin bonus. Earn all 24 to become a Master Angler.
 
-Once you have landed eight fish, a legend can take your lure now and then. Legends are larger than any ordinary fish, tire more slowly and each has its own trick. The journal lists them as you find them.
+Once you have landed eight fish, a legend can take your lure now and then. There are nine. Legends are larger than any ordinary fish, tire more slowly and each has its own trick. One of them only bites in a thunderstorm. The journal lists them as you find them.
+
+Legends, muskellunge and other rare fish give you less time: a shorter bite window, a narrower gold zone on the net and a faster net marker. The prompt warns you with RARE.
 
 ## The night
 
-The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
+The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Now and then a severe storm rolls in. It lasts several minutes, with driving rain, strong wind and lightning every few seconds, and something very large comes up from the deep only then. When thunder rolls during that fight, let go of the line.
+
+Fish stay under the surface as dark shapes until they leap. Fog rises off the water on calm nights and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
 
 Spend spare coins on lure paints and lantern glass in the tackle shop. They change the look only. The lake has a few secrets too.
 

@@ -10,7 +10,8 @@ const styles=[
  {speed:200,turn:5,leap:0,resist:.3,warning:'DEEP DIVE'},
  {speed:380,turn:12,leap:300,resist:.27,warning:'ROLL'},
  {speed:640,turn:13,leap:700,resist:.3,warning:'THRASH'},
- {speed:420,turn:9,leap:520,resist:.26,warning:'GLIMMER'}
+ {speed:420,turn:9,leap:520,resist:.26,warning:'GLIMMER'},
+ {speed:240,turn:4,leap:0,resist:.36,warning:'DEEP ROLL'}
 ]
 let swim
 function newFish(){
@@ -22,7 +23,8 @@ function startRun(){
  swim.run++
  swim.elapsed=0
  swim.second=swim.third=false
- swim.window=.68
+ // Sunny Jim darts so fast that the counter window is halved.
+ swim.window=boss===5?.34:.68
  swim.launch=true
  swim.reversed=false
  swim.variation=.9+rand()*.2
@@ -88,6 +90,11 @@ function advanceFish(dt){
    case 8:
     turn=t<.5?1:-.8
     effort=t<.25?1.1:.85
+    break
+   case 9:
+    // A slow, armoured roll along the bottom.
+    turn=.6+.4*Math.sin(t*1.5)
+    effort=1.05+.15*Math.sin(t*2.4)
     break
   }
  }

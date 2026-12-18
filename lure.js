@@ -11,7 +11,7 @@ function castLure(){
        target:-1,interest:0,following:false,lifts:0,lastLift:-10,
        sweeps:0,lastSweep:-10,sweepDir:0,pivot:aim,extreme:aim}
  casts++
- moonCast(x)
+ castSecrets()
 }
 function changeSpeed(n){
  if(!['ready','charge','wait','flight'].includes(state)||panel.open)return
@@ -87,7 +87,7 @@ function workLure(dt){
   else if(held&&speed<2&&l.wind>.24)target=speed
   else if(l.rest>.75)target=3
   if(target!==l.target){l.target=target;l.interest=0}
-  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1][target]
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
   if(l.interest>=.72){l.following=true;tone(280,430,.13)}
  }
  if(!l.following)return
@@ -96,12 +96,13 @@ function workLure(dt){
  fish=l.target
  // Rare junk instead of a fish, never in the first dozen casts of a session.
  if(casts>12&&fish!==LANTERN&&fx()<1/150){oddity();return}
+ // In a severe storm, something huge sometimes takes the lure instead.
+ if(sky.severe&&fish!==LANTERN&&fx()<.3)fish=STURGEON
  // Legends only appear once the angler has some experience.
- const legend=bosses.findIndex(b=>b.fish===fish)
- boss=legend>=0&&totalCatches()>=8&&fx()<.08?legend:-1
+ boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false
  weight=+(species[fish][1]*(boss>=0?1.15+.3*rand():.32+.68*rand())).toFixed(2)
- if(fish===6&&boss<0){enter('tap');splash(5);tone(700,640,.06,.05);ttl=0;return}
+ if(fish===6){tapsLeft=boss===6?2:1;enter('tap');splash(5);tone(700,640,.06,.05);ttl=0;return}
  enter('bite');splash(18);chord(880,1175);ttl=0
 }
 // Count wide rod sweeps (more than 150 px between turns) while winding on fast.

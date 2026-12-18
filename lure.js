@@ -1,13 +1,17 @@
 'use strict'
 // Lure speeds are independent of the reel upgrade used during fights.
 const speeds=['SLOW','STEADY','FAST']
-const methods=['Hold on slow','Hold on steady','Two short flicks with a pause','Leave the lure still','Two fast bursts and a sharp jerk']
+const methods=['Hold on slow','Hold on steady','Two short flicks with a pause','Leave the lure still','Two fast bursts and a sharp jerk',
+ 'Hold on slow with the rod low · pump the dives','Three short lifts on slow or steady · wait out the tap','On fast, hold and sweep the rod high and low · trace the eight','']
 let speed=1,lure
 function castLure(){
  enter('wait')
  lure={speed:0,dx:0,dy:0,rest:0,wind:0,lastTap:-10,taps:0,jerk:-10,
        bursts:0,lastBurst:-10,turn:0,track:[],wake:[],nextWake:0,nextClick:0,
-       target:-1,interest:0,following:false}
+       target:-1,interest:0,following:false,lifts:0,lastLift:-10,
+       sweeps:0,lastSweep:-10,sweepDir:0,pivot:aim,extreme:aim}
+ casts++
+ moonCast(x)
 }
 function changeSpeed(n){
  if(!['ready','charge','wait','flight'].includes(state)||panel.open)return
@@ -21,6 +25,11 @@ canvas.addEventListener('wheel',e=>{
  changeSpeed(speed-Math.sign(e.deltaY))
 },{passive:false})
 function stopWinding(){
+ // Short lifts on slow or steady draw walleye. Longer holds stay with bluegill and trout.
+ if(speed<2&&lure.wind>=.28&&lure.wind<=.8){
+  lure.lifts=age-lure.lastLift<2.2?lure.lifts+1:1
+  lure.lastLift=age
+ }
  if(speed===2&&lure.wind>=.09&&lure.wind<=.86){
   lure.bursts=age-lure.lastBurst<1.6?lure.bursts+1:1
   lure.lastBurst=age
@@ -66,22 +75,45 @@ function workLure(dt){
  l.wake=l.wake.filter(p=>age-p.t<.85)
  // Commit only after a fish has followed the moving bait. Changing rhythm
  // before that point draws a different species.
+ trackSweeps(l)
  if(!l.following){
   let target=-1
-  if(speed===2&&l.bursts>=2&&age-l.lastBurst<1.6&&age-l.jerk<2.6)target=4
+  if(lanternReady)target=LANTERN
+  else if(unlocked(7)&&speed===2&&held&&l.sweeps>=3&&age-l.lastSweep<1.2)target=7
+  else if(unlocked(6)&&speed<2&&!held&&l.lifts>=3&&age-l.lastLift<2.2)target=6
+  else if(unlocked(5)&&held&&speed===0&&aim>600&&l.wind>.24)target=5
+  else if(speed===2&&l.bursts>=2&&age-l.lastBurst<1.6&&age-l.jerk<2.6)target=4
   else if(speed!==2&&!held&&l.taps>=2&&age-l.lastTap<1.4)target=2
   else if(held&&speed<2&&l.wind>.24)target=speed
   else if(l.rest>.75)target=3
   if(target!==l.target){l.target=target;l.interest=0}
-  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67][target]
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1][target]
   if(l.interest>=.72){l.following=true;tone(280,430,.13)}
  }
  if(!l.following)return
  l.interest+=dt*.58
  if(l.interest<1)return
  fish=l.target
- weight=+(species[fish][1]*(.32+.68*rand())).toFixed(2)
+ // Rare junk instead of a fish, never in the first dozen casts of a session.
+ if(casts>12&&fish!==LANTERN&&fx()<1/150){oddity();return}
+ // Legends only appear once the angler has some experience.
+ const legend=bosses.findIndex(b=>b.fish===fish)
+ boss=legend>=0&&totalCatches()>=8&&fx()<.08?legend:-1
+ if(fish===LANTERN)lanternReady=false
+ weight=+(species[fish][1]*(boss>=0?1.15+.3*rand():.32+.68*rand())).toFixed(2)
+ if(fish===6&&boss<0){enter('tap');splash(5);tone(700,640,.06,.05);ttl=0;return}
  enter('bite');splash(18);chord(880,1175);ttl=0
+}
+// Count wide rod sweeps (more than 150 px between turns) while winding on fast.
+function trackSweeps(l){
+ if(!held||speed!==2){l.pivot=l.extreme=aim;l.sweepDir=0;return}
+ const d=aim-l.extreme
+ if(!l.sweepDir){if(Math.abs(aim-l.pivot)>20){l.sweepDir=Math.sign(aim-l.pivot);l.extreme=aim}return}
+ if(d*l.sweepDir>0){l.extreme=aim;return}
+ if(Math.abs(d)>40){
+  if(Math.abs(l.extreme-l.pivot)>150){l.sweeps=age-l.lastSweep<1.2?l.sweeps+1:1;l.lastSweep=age}
+  l.pivot=l.extreme;l.extreme=aim;l.sweepDir*=-1
+ }
 }
 function lureWater(){
  const l=lure

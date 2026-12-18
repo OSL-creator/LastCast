@@ -18,6 +18,7 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Reel | Hold left-click in the cream zone. Release on a warning or in red. Reel promptly in blue. |
 | Counter | When the arrow appears, move toward the indicated screen edge or tap ↑ or ↓. Resume reeling after the counter. |
 | Land | Click once in gold. A miss loses the fish and resets your streak, even with the guide on. |
+| Relight the lantern | L, or click the lantern |
 | Journal / tackle / mute / pause | J / T / M / Escape |
 
 **Opera GX:** If the wheel misses a speed change after closing the shop, use 1, 2 or 3. The speed indicator shows the active setting while your lure is in the water.
@@ -32,6 +33,14 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Mirror carp | Leave the lure still for about four seconds. |
 | Northern pike | On fast (3), reel in two short bursts of about half a second. Jerk the mouse sharply during either burst. |
 
+Three more species join the lake as you play. The journal shows what each needs and your progress.
+
+| Target | Unlocks after | Technique |
+| --- | --- | --- |
+| Channel catfish | Catching all five species above | Hold on slow with the rod low (mouse near the bottom of the screen). |
+| Walleye | Landing 10 fish | Make three short lifts on slow or steady: hold for about half a second, then pause. |
+| Muskellunge | Earning 8 trophies | On fast, hold and sweep the rod from the top of the screen to the bottom and back. |
+
 ## Read the fish
 
 - Bluegill dart in quick, short bursts.
@@ -39,8 +48,23 @@ Your first guided catch slows down during counters and protects your line. Turn 
 - Largemouth bass rush the line and shake their heads.
 - Mirror carp sustain a heavy pull near the surface.
 - Northern pike feint and reverse. Release again at the turn warning, then follow the second arrow.
+- Channel catfish dive deep instead of running. There is no arrow: pump with short lifts and drop the rod between them. A long hold snaps the line.
+- Walleye tap the lure lightly before they take it. Striking the tap spooks the fish, so wait for the second pull.
+- Muskellunge circle the boat at the end. Sweep the mouse up and down with the arrows to trace a figure eight four times, then net the fish.
 
-Aim for the gold ring to attract fish faster. Every species is available from the first cast. Retrieve the lure all the way without a bite to cast again without losing your streak. Watch for one last run beside the boat.
+Aim for the gold ring to attract fish faster. Retrieve the lure all the way without a bite to cast again without losing your streak. Watch for one last run beside the boat.
+
+## Trophies and legends
+
+Each of the eight species has three trophies: catch one, land one at 80% or more of its top weight, and earn an A grade. Each trophy pays a one-time coin bonus. Earn all 24 to become a Master Angler.
+
+Once you have landed eight fish, a legend can take your lure now and then. Legends are larger than any ordinary fish, tire more slowly and each has its own trick. The journal lists them as you find them.
+
+## The night
+
+The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
+
+Spend spare coins on lure paints and lantern glass in the tackle shop. They change the look only. The lake has a few secrets too.
 
 ![Title screen](splash.png)
 
@@ -50,7 +74,7 @@ Aim for the gold ring to attract fish faster. Every species is available from th
 2. Under Settings → Pages, select **Deploy from a branch**. Choose your default branch and **/ (root)**, then save.
 3. Open the site URL shown by GitHub when deployment finishes.
 
-The game uses relative paths. Saves use browser local storage under `lastcast.v1`. Local file saves do not transfer automatically to the hosted site. Data stays in the current browser.
+The game uses relative paths. Saves use browser local storage under `lastcast.v1`. Version 0.5 upgrades older saves in place: records, coins and gear are kept, and earlier catches count toward trophies and unlocks. Local file saves do not transfer automatically to the hosted site. Data stays in the current browser.
 
 ## Development
 
@@ -59,6 +83,8 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `swim.js` defines species behavior, inertia, jump physics, and line forces.
 - `motion.js` draws the articulated angler and boat.
 - `paint.js` renders the lake, fish, effects, and HUD.
+- `sky.js` runs the weather, lightning, the lantern, wildlife sounds and the lake's secrets. It uses its own random sequence so the atmosphere never shifts gameplay randomness.
+- `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 
 For optional tests, install Node.js, Chrome, and the Playwright package (`npm install --no-save --no-package-lock playwright`). Run `node test.cjs`. The test serves a temporary loopback site under `/LastCast/` and uses an isolated browser context. Set `UPDATE_SCREENSHOTS=1` to refresh the four gameplay captures.

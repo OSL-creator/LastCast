@@ -3,7 +3,8 @@ let gripX=405,gripY=378
 function crew(){
  const bob=3.7*sin(time*1.65)+1.1*sin(time*3.3)
  const roll=.013*sin(time*1.26)+.004*sin(time*2.74)
- const light=.55+.21*sin(time*9)+.16*sin(time*17)+.08*cos(time*32)
+ const light=(.55+.21*sin(time*9)+.16*sin(time*17)+.08*cos(time*32))*sky.lamp
+ const glass=lamps[data.lamp]||lamps.amber
  c.save()
  c.translate(379,465+bob);c.rotate(roll);c.translate(-379,-465)
  // Hull and oar pivot together at the waterline.
@@ -14,7 +15,7 @@ function crew(){
  c.save()
  c.globalCompositeOperation='lighter'
  c.globalAlpha=light
- glow(564,391,123,'#ff8b234f');glow(564,392,34,'#ffac4588')
+ glow(564,391,123,glass[2]+'4f');glow(564,392,34,glass[3]+'88')
  c.restore()
  // Seated legs stay on the bench. The upper body pivots at the hip.
  function layer(path){
@@ -48,7 +49,7 @@ function crew(){
  box(hx+1,hy,3,1,'#964927')
  c.restore();c.restore()
  c.save();c.globalAlpha=light*.4;c.translate(565,551);c.scale(.47,1)
- glow(0,0,91,'#ffa72d60');c.restore()
+ glow(0,0,91,glass[2]+'60');c.restore()
 }
 function arrow(){
  const up=dir>0

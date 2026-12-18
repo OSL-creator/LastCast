@@ -18,6 +18,9 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 await p.addInitScript(()=>{let seed=53;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)})
 await p.goto('http://127.0.0.1:'+server.address().port+'/LastCast/')
 await p.waitForFunction(()=>time>.15)
+// Hold the weather and the lantern steady so scripted casts never meet the moon by chance.
+const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35})
+await calmSky()
 const shot=name=>process.env.UPDATE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+name+'.png'})
 await shot('splash')
 await p.click('#help')
@@ -72,6 +75,7 @@ assert.equal(await p.evaluate(()=>state),'caught')
 await p.getByText('Cast again').click()
 await p.reload()
 await p.waitForFunction(()=>time>.1)
+await calmSky()
 assert.equal(await p.evaluate(()=>data.streak),1)
 assert.equal(await p.evaluate(()=>guided),false)
 await p.click('#play')
@@ -148,6 +152,115 @@ for(const id of [0,1,2,3,4,-1]){
  assert.equal(await p.evaluate(()=>JSON.stringify(data)),before)
  console.log('PASS retrieve',id)
 }
+// Version 0.5: unlockable species, legends, trophies, cosmetics, weather and secrets.
+const v5=await p.evaluate(()=>{
+ function advance(n){for(let i=0;i<n*120;i++)step(1/120)}
+ function check(ok,msg){if(!ok)throw Error(msg)}
+ panel.close();fxSeed=12345;guided=false
+ const saved=JSON.stringify(data),log=[]
+ function cast(){reset();x=1500;y=460;accurate=false;castLure()}
+ function until(cond,limit){for(let i=0;i<limit*120&&!cond();i++)step(1/120)}
+ // Catfish: unlocked by catching all five, drawn by a slow hold with the rod low.
+ data.trophies={}
+ check(unlocked(5)&&!unlocked(6)&&!unlocked(7),"unlock state "+[unlocked(5),unlocked(6),unlocked(7),totalCatches(),trophyCount()])
+ speed=0;aim=650;cast();press();until(()=>state!=='wait',5);release()
+ check(state==='bite'&&fish===5,'catfish lure '+state+' '+fish)
+ aim=470;rod=0
+ // A normal slow hold with the rod level still draws bluegill.
+ speed=0;cast();press();until(()=>state!=='wait',5);release()
+ check(state==='bite'&&fish===0,'bluegill still on a level rod')
+ // Walleye: three short lifts, then a light tap that must not be struck.
+ data.records.Bluegill.n=10
+ check(unlocked(6),'walleye unlock at 10 fish')
+ function lifts(){
+  speed=1;cast()
+  for(let k=0;k<3;k++){press();advance(.5);release();advance(.4)}
+  until(()=>state!=='wait',4)
+ }
+ lifts();check(state==='tap'&&fish===6,'walleye tap '+state+' '+fish)
+ press();check(state==='lost'&&note.includes('SPOOKED'),'striking the tap spooks')
+ lifts();until(()=>state!=='tap',2);check(state==='bite'&&fish===6,'walleye second pull')
+ // Muskellunge: wide rod sweeps while winding on fast.
+ data.trophies={Bluegill:[1,1,1],'Rainbow trout':[1,1,1],'Largemouth bass':[1,1,0]}
+ check(unlocked(7)&&trophyCount()===8,'musky unlock at 8 trophies')
+ speed=2;cast();press()
+ for(let i=0;i<4*120&&state==='wait';i++){aim=470+190*Math.sin(i/120*Math.PI*2/.8);step(1/120)}
+ release();check(state==='bite'&&fish===7,'musky sweeps '+state+' '+fish)
+ aim=470;rod=0
+ // Fights for each new species and every legend.
+ function fightTo(f,b,strategy){
+  fish=f;weight=species[f][1]*.9;x=1500;y=460;enter('bite');boss=b;press()
+  for(let j=0;j<6000&&state==='fight';j++){strategy();step(1/120)}
+  return state
+ }
+ function normal(){held=phase!=='warn'&&!swim.snag;if(phase==='run')steer(dir>0?260:690)}
+ // Lift in short strokes, and only while the gauge has room.
+ function pump(){
+  if(phase==='run')held=held?swim.hold<.5&&tension<.85:tension<.6
+  else held=phase!=='warn'
+ }
+ check(fightTo(5,-1,pump)==='net'&&swim.pumps>0,'catfish pumping '+note)
+ log.push(['catfish',fightTime.toFixed(1),swim.pumps])
+ check(fightTo(5,-1,()=>{held=true})==='lost'&&note.includes('SNAPPED'),'catfish long lift snaps '+note)
+ check(fightTo(6,-1,normal)==='net','walleye fight '+note);log.push(['walleye',fightTime.toFixed(1),counters])
+ check(fightTo(7,-1,normal)==='eight','musky reaches the boat '+state+' '+note);log.push(['musky',fightTime.toFixed(1),counters])
+ advance(8);check(state==='lost'&&note.includes('SHOOK'),'figure eight times out')
+ fightTo(7,-1,normal)
+ for(let i=0;i<8*120&&state==='eight';i++){aim=eight.want<0?280:650;step(1/120)}
+ check(state==='net','figure eight complete')
+ aim=470;rod=0
+ const coins=data.coins
+ for(let b=0;b<bosses.length;b++){
+  const end=fightTo(bosses[b].fish,b,bosses[b].fish===5?pump:normal)
+  check(end==='net',bosses[b].name+' '+end+' '+note)
+  log.push([bosses[b].name,fightTime.toFixed(1),counters,swim.run])
+  if(b===2)check(swim.weeds!==undefined,'duchess snags')
+  until(()=>inGold(netPosition()),3);press();check(state==='caught','land '+bosses[b].name)
+  closePanel()
+ }
+ check(Object.keys(data.bosses).length===5&&data.coins>coins+1500,'legends recorded and paid '+(data.coins-coins))
+ // Trophies pay only once.
+ data.trophies={}
+ fish=0;boss=-1;weight=1.15;accurate=perfect=true;counters=2;mistakes=0;fightTime=5
+ data.streak=0;let c0=data.coins;land();closePanel();const first=data.coins-c0
+ data.streak=0;c0=data.coins;fish=0;land();closePanel();const second=data.coins-c0
+ check(first-second===240&&data.trophies.Bluegill.join()==='1,1,1','trophy bonus once '+first+' '+second)
+ // Oddities, the lantern, the moon and the Lantern fish.
+ oddity();check(data.odd.length===1&&panel.open,'oddity');closePanel()
+ reset();blowOut();check(sky.out>0,'lantern out');relight();check(sky.out===0,'relight')
+ sky.target=sky.rain=0;sky.next=999;moonStreak=0
+ for(let k=0;k<3;k++){reset();x=1300;y=460;castLure()}
+ check(lanternReady,'moon path')
+ speed=1;press();until(()=>state!=='wait',6);release()
+ check(state==='bite'&&fish===LANTERN,'lantern fish rises '+state+' '+fish)
+ sky.next=1e9;sky.target=sky.rain=.35
+ // The night worsens: heavy rain and lightning arrive late.
+ reset();sky.night=1400;sky.next=0;let wet=0,flashes=0
+ for(let i=0;i<300*30;i++){skyStep(1/30);wet=Math.max(wet,sky.rain);if(sky.flash>.8)flashes++}
+ check(wet>.7&&flashes>0,'storm '+wet+' '+flashes)
+ // Shop pictures and cosmetics.
+ data.coins=1000;shop()
+ const imgs=[...panel.querySelectorAll('img')]
+ check(imgs.length===11&&imgs.every(i=>i.src.startsWith('data:image/png')),'shop pictures')
+ panel.querySelector('[data-id="chartreuse"]').click()
+ check(data.lure==='chartreuse'&&data.coins===800&&data.owned.includes('chartreuse'),'buy lure')
+ closePanel();book();check(/Legends/.test(panel.innerText)&&/Oddities/.test(panel.innerText),'journal sections');closePanel()
+ data=JSON.parse(saved);save();reset()
+ return log
+})
+console.log('PASS unlocks, new lures and fights, legends, trophies, oddity, lantern, moon, storm, shop',v5)
+await p.keyboard.type('loon')
+assert(await p.evaluate(()=>data.eggs.includes('loon')))
+await p.evaluate(()=>{panel.close();reset()})
+for(let i=0;i<5;i++)await mouse.click(380*1152/1672,400*648/941)
+assert.deepEqual(await p.evaluate(()=>[data.eggs.includes('thermos'),state]),[true,'ready'])
+console.log('PASS loon and thermos')
+// An old version 1 save keeps its progress and earns trophies from its records.
+await p.evaluate(()=>localStorage.setItem(key,JSON.stringify({coins:50,streak:0,best:3,records:{Bluegill:{n:2,kg:1.1,score:80,grade:'A'}},gear:[1,0,0],mute:false,trained:true})))
+await p.reload()
+await p.waitForFunction(()=>time>.1)
+assert.deepEqual(await p.evaluate(()=>[data.v,data.coins,data.gear[0],data.trophies.Bluegill.join(),data.lure,unlocked(5)]),[2,50,1,'1,1,1','red',false])
+console.log('PASS version 1 save migration')
 await p.addInitScript(()=>{
  window.AudioContext=class {constructor(){throw Error('No audio')}}
  HTMLCanvasElement.prototype.setPointerCapture=()=>{throw Error('No capture')}

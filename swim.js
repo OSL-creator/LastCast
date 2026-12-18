@@ -6,7 +6,11 @@ const styles=[
  {speed:430,turn:10,leap:825,resist:.26,warning:'LEAP'},
  {speed:585,turn:15,leap:585,resist:.29,warning:'HEAD SHAKE'},
  {speed:215,turn:4,leap:280,resist:.37,warning:'HEAVY RUN'},
- {speed:710,turn:16,leap:530,resist:.31,warning:'ZIGZAG'}
+ {speed:710,turn:16,leap:530,resist:.31,warning:'ZIGZAG'},
+ {speed:200,turn:5,leap:0,resist:.3,warning:'DEEP DIVE'},
+ {speed:380,turn:12,leap:300,resist:.27,warning:'ROLL'},
+ {speed:640,turn:13,leap:700,resist:.3,warning:'THRASH'},
+ {speed:420,turn:9,leap:520,resist:.26,warning:'GLIMMER'}
 ]
 let swim
 function newFish(){
@@ -17,6 +21,7 @@ function newFish(){
 function startRun(){
  swim.run++
  swim.elapsed=0
+ swim.second=swim.third=false
  swim.window=.68
  swim.launch=true
  swim.reversed=false
@@ -33,9 +38,13 @@ function advanceFish(dt){
   // Wind up before breaking the surface. Countering limits the escape distance.
   if(s.launch && t>.055){
    s.launch=false
-   s.vz=style.leap*s.variation*(.84+.16*energy)
-   splash(fish===3?12:24)
+   if(style.leap){
+    s.vz=style.leap*s.variation*(.84+.16*energy)
+    splash(fish===3?12:24)
+   }
   }
+  // Ghostgill leaps a second time in every run.
+  if(boss===0&&!s.second&&t>.75&&s.z===0){s.second=true;s.vz=style.leap*.8;splash(20)}
   switch(fish){
    case 0:
     turn=Math.cos(t*17)
@@ -54,13 +63,31 @@ function advanceFish(dt){
     turn=.78+.22*Math.cos(t*3)
     break
    case 4:
-    // A second, telegraphed turn requires a fresh counter.
-    if(!s.reversed&&t>=.61){
+    // A second, telegraphed turn requires a fresh counter. Old Ironjaw turns again.
+    if(!s.reversed&&t>=.61||boss===3&&s.reversed&&!s.third&&t>=1.05){
+     if(s.reversed)s.third=true
      s.reversed=true;dir*=-1;counter=false;s.window=.46
      s.kick=1;splash(14);tone(620,870,.15);ttl=0
     }
     turn=t<.12?-.42:1
     effort=t<.12?.18:1.18
+    break
+   case 5:
+    // A slow, heavy dive toward the bottom.
+    turn=.5+.3*Math.sin(t*2)
+    effort=1.02+.12*Math.sin(t*3)
+    break
+   case 6:
+    turn=.2+.8*Math.sin(t*7)
+    effort=.82+.3*Math.sin(t*14)
+    break
+   case 7:
+    turn=t<.35?1:Math.cos((t-.35)*9)
+    effort=t<.3?1.4:.95+.2*Math.sin(t*20)
+    break
+   case 8:
+    turn=t<.5?1:-.8
+    effort=t<.25?1.1:.85
     break
   }
  }

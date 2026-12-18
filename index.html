@@ -28,6 +28,10 @@ h1{font:900 min(8vw,14vh) Georgia,serif;letter-spacing:.035em;margin:0;text-shad
 #play{background:#ffc161;color:#15232a;border-color:#ffebad}
 #play:hover{background:#ffe2a2}
 b{color:#ffc472}
+h3{margin:1em 0 .2em;font-size:.9em;letter-spacing:.12em;color:#ffc472}
+.item{display:flex;align-items:center;gap:.8em}
+.item img{width:2.6em;height:2.6em;image-rendering:pixelated;border:1px solid #35505a;flex:none}
+dialog{overflow-y:auto}
 </style>
 <main>
 <canvas width="1672" height="941" aria-label="Last Cast fishing lake. Hold to cast, release at the glowing ring."></canvas>
@@ -50,12 +54,14 @@ function loadError(){
  play.onclick=()=>location.reload()
 }
 </script>
-<script src="swim.js?v=040"></script>
-<script src="game.js?v=040"></script>
-<script src="lure.js?v=040"></script>
-<script src="motion.js?v=040"></script>
-<script src="paint.js?v=040"></script>
+<script src="swim.js?v=050"></script>
+<script src="game.js?v=050"></script>
+<script src="lure.js?v=050"></script>
+<script src="motion.js?v=050"></script>
+<script src="paint.js?v=050"></script>
+<script src="sky.js?v=050"></script>
+<script src="icons.js?v=050"></script>
 <script>
-if(typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function')loadError()
+if(typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof icon!=='function')loadError()
 </script>
 </html>

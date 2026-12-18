@@ -24,6 +24,7 @@ function lakeView(){
   let shift=Math.round((sin(j*1.2+time*3)+cos(j*.19-time*2))*(j<290?2:4))
   c.drawImage(boat,0,j,W,4,shift,j,W,4)
  }
+ moonPath()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -31,11 +32,13 @@ function lakeView(){
   glow(u,(152+27*sin(i*46+time*.29))/.19,140+80*sin(i*3),'#98cef132')
  }
  c.restore()
- for(let p of rain){
+ const drops=Math.round(rain.length*clamp(sky.rain*1.1)),slant=4+sky.gust*18
+ for(let i=0;i<drops;i++){
+  const p=rain[i]
   let k=(time+p.offset)%1.76-.83
   if(k<0){
-   let u=p.x-k*p.speed*.15,v=p.y+k*p.speed
-   line(u,v,u-4,v+p.speed*.025,'#86c2e676',1.7)
+   let u=p.x-k*p.speed*(.15+sky.gust*.3),v=p.y+k*p.speed
+   line(u,v,u-slant,v+p.speed*.025,'#86c2e676',1.7)
   }else if(!(p.x<635&&p.x>125&&p.y>310&&p.y<530)){
    c.globalAlpha=(1-k)*.48
    ring(p.x,p.y,2+k*(12+p.y*.019),'#65c3e4',1.6)
@@ -45,8 +48,9 @@ function lakeView(){
  }
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74][fish]
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1][fish]
+ if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
   let center=Math.round(sin(swim.tail-f*4)*f*f*(2+swim.load*2))
@@ -63,15 +67,20 @@ function drawFish(u,v,angle,scale=1){
    if(fish===0&&i===10)box(i,center-4,3,5,'#142b38')
    if(fish===3&&i>9&&i%4===0)box(i,center-4,2,3,'#ffd273')
    if(fish===4&&i>11&&i%4===2)box(i,center-3,2,2,'#f9e5a6')
+   if(fish===7&&i>9&&i%5===0)box(i,center-h+1,2,h,'#2f4632')
+   if(fish===LANTERN&&i%6===3)box(i,center-2,2,2,'#fffbd8')
    if(i>10&&i%3===1)box(i,center-Math.floor(1+Math.abs(sin(i*2))*(h-2)),1,1,'#243747')
   }
  }
  box(4,-3,3,3,gold);box(4,-3,2,2,'#051425');box(0,1,5,1,'#412939')
+ // Catfish whiskers and the walleye's glassy eye.
+ if(fish===5)for(let k=0;k<3;k++)line(1,1+k,-7+k,4+k*3,'#c9c2a4',.6)
+ if(fish===6){box(3,-4,5,5,'#e8f6e6');box(5,-3,2,2,'#051425')}
  for(let i=0;i<8;i++)box(11+i,2+i*.6,1,4,'#ab744e')
  c.restore()
 }
 function tackle(){
- let fighting=state==='fight'||state==='net',casting=['title','ready','charge'].includes(state)
+ let fighting=state==='fight'||state==='net'||state==='eight',casting=['title','ready','charge'].includes(state)
  let run=fighting&&phase==='run', load=fighting?tension:state==='charge'?-power*.8:.1
  let tx=617+load*46+rod*30,ty=205+rod*78+load*85+sin(time*2)*4
  if(fighting){
@@ -105,13 +114,19 @@ function tackle(){
   if(swim.z>15){
    c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
   }
-  drawFish(a,d,swim.tilt+shakeHead,.75+fish*.055+weight/species[fish][1]*.06)
+  // Diving catfish and Ghostgill on a run sink out of sight.
+  const hidden=run&&(fish===5||boss===0)
+  c.globalAlpha=hidden?(boss===0?.12:.45):1
+  drawFish(a,d,swim.tilt+shakeHead,(boss>=0?1.22:1)*(.75+Math.min(fish,4)*.055+weight/species[fish][1]*.06))
+  c.globalAlpha=1
  }
  c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+a)/2,(ty+d)/2+(fighting?45*(1-clamp(tension*2))+sin(time*58)*swim.load*7:19),a,d)
  c.strokeStyle=fighting&&tension>.86?red:cream;c.lineWidth=2;c.stroke()
  if(!fighting&&state!=='lost'&&state!=='caught'){
-  box(a-4,d-15,8,17,red);box(a-7,d-6,14,9,cream)
+  const paint=lures[data.lure]||lures.red
+  box(a-4,d-15,8,17,paint[2]);box(a-7,d-6,14,9,paint[3])
   if(state==='bite')ring(a,y,18+age*12,ice)
+  if(state==='tap')ring(a,y,8+age*6,ice,1)
  }
  for(let p of particles)box(p.x,p.y,4,6,cream)
  if(casting&&state!=='title'){
@@ -150,7 +165,9 @@ function hud(){
   label('RELEASE AT THE GOLD RING',835)
   gauge(power,k=>Math.abs(820+730*k-spotX)<76?gold:'#72bdc6')
  }else if(state==='wait')lureHud()
+ else if(state==='tap')label('A LIGHT TAP…  /  WAIT',y-74,30,ice,Math.min(x,1490))
  else if(state==='bite'){
+  if(boss>=0)label('LEGEND · '+bossOf().name.toUpperCase(),y-118,26,red,Math.min(x,1490))
   label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
  }else if(state==='fight'){
@@ -162,13 +179,21 @@ function hud(){
   if(phase==='warn')hint=(swim.final?'LAST PUSH':styles[fish].warning)+(held?'  /  RELEASE NOW':'  /  WAIT FOR ARROW')
   if(fish===4&&phase==='run'&&!swim.reversed&&counter&&swim.elapsed>.33)hint='TURN COMING  /  RELEASE'
   if(fish===4&&canCounter()&&swim.reversed)hint='TURN!  /  MOVE '+(dir>0?'UP':'DOWN')
+  if(fish===5&&phase==='run')hint=swim.hold>.8?'DROP THE ROD':held?'LIFT…':'PUMP  /  SHORT LIFTS'
+  if(swim.snag)hint='SNAGGED  /  LET GO'
+  if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
   if(tension>.91 && !canCounter())hint='RELEASE!'
   if(tension<.18 && phase==='rest')hint='REEL NOW!'
+  if(boss>=0)label(bossOf().name.toUpperCase(),140,24,red)
   label(hint,791,32,tension>.91?red:gold)
   if(!canCounter())label('TENSION',847,24)
   if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,1220)}
   if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
+ }else if(state==='eight'){
+  arrow()
+  label('FIGURE EIGHT '+eight.done+'/4  /  SWEEP '+(eight.want<0?'UP':'DOWN'),791,32,gold)
+  gauge(1-age/(guided?10:7),k=>k<.25?'#ed6550':ice)
  }else if(state==='net'){
   label('ONE CHANCE  /  CLICK IN GOLD',830)
   gauge(netPosition(),k=>inGold(k)?gold:'#457a89')
@@ -182,7 +207,7 @@ function frame(now){
   acc+=elapsed
   while(acc>=1/120){step(1/120);acc-=1/120}
   c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
-  lakeView();tackle();c.restore();hud()
+  lakeView();tackle();skyDraw();c.restore();hud()
  }
  requestAnimationFrame(frame)
 }

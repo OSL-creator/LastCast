@@ -25,8 +25,10 @@ function lakeView(){
   c.drawImage(boat,0,j,W,4,shift,j,W,4)
  }
  moonPath()
+ lifeFar()
  hillFog()
  fogDraw()
+ lifeNear()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){

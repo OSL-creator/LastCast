@@ -88,7 +88,7 @@ function workLure(dt){
   else if(held&&speed<2&&l.wind>.24)target=speed
   else if(l.rest>.75)target=3
   if(target!==l.target){l.target=target;l.interest=0}
-  if(target>=0)l.interest+=dt*(accurate?1.24:1)/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)*riseBoost()/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
   if(l.interest>=.72){l.following=true;tone(280,430,.13)}
  }
  if(!l.following)return
@@ -104,7 +104,7 @@ function workLure(dt){
  // Legends only appear once the angler has some experience.
  boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false
- weight=+(species[fish][1]*(boss>=0?1.15+.3*rand():.32+.68*rand())).toFixed(2)
+ weight=wishWeight(+(species[fish][1]*(boss>=0?1.15+.3*rand():.32+.68*rand())).toFixed(2))
  if(fish===6){tapsLeft=boss===6?2:1;enter('tap');splash(5);tone(700,640,.06,.05);ttl=0;return}
  enter('bite');splash(18);chord(880,1175);ttl=0
 }

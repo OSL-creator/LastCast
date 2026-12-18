@@ -119,10 +119,12 @@ function noteInput(){
 // Extra rotation for the upper body: forward slump with nods, then a stretch back.
 function dozePose(){
  const nod=doze*.07*Math.pow(Math.max(0,sin(time*.9)),6)
+ // A small shiver in a cold downpour.
+ const shiver=asleep?0:.005*clamp((sky.rain-.8)*5)*sin(time*37)*(.5+.5*sin(time*1.3))
  const k=wake>0?1-wake/1.8:0
  const jolt=wake>1.55?-.08:0
  const stretch=wake>0?-.16*Math.sin(Math.PI*k)*(k>.15?1:k/.15):0
- return doze*.2+nod+jolt+stretch
+ return doze*.2+nod+jolt+stretch+shiver
 }
 function dozeDraw(){
  if(doze>.3){

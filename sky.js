@@ -144,6 +144,7 @@ function skyStep(dt){
  bell=Math.max(0,bell-dt);if(frogHop>=0)frogHop+=dt;if(frogHop>1.4)frogHop=-1
  if(dawn()>0)sky.severe=false
  surgeStep(dt)
+ lifeStep(dt)
  {const b=blackout(),id=b?b.at:0
   if(id!==sky.blackout){sky.blackout=id;if(b&&calm())say(b.cabins.length>1?'EVERY LIGHT ON THE SHORE GOES OUT':'A CABIN LIGHT GOES OUT',2.4);if(b)tone(300,150,.4,.04)}}
  sky.rain+=(sky.target-sky.rain)*Math.min(1,dt*.12)
@@ -237,6 +238,7 @@ const cabins=[{u:465,v:62,w:110,h:62,ref:[518,165,44,95]},{u:1470,v:68,w:85,h:60
 // Clicks on the scene: the lantern relights, five taps on the angler pour a cup,
 // three taps on the net free a frog, and the cabin lights switch off for the night.
 function boatClick(u,v){
+ if(lifeClick(u,v))return true
  if(sky.out>0&&u>515&&u<615&&v>330&&v<430){relight();return true}
  if(state==='ready'||state==='wait'){
   const i=cabins.findIndex(b=>u>b.u&&u<b.u+b.w&&v>b.v&&v<b.v+b.h)

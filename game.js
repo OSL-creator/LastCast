@@ -409,8 +409,8 @@ function book(){
   return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():b.storm?'A pike that only bites in thunderstorms':'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
- modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+
-  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out.</i></p>',[['Back',closePanel]])
+ modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+
+  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out.</i></p>',[['Back',closePanel]])
 }
 function shop(){
  const gear=['Braided line','Swift reel','Wide hook'].map((name,i)=>{

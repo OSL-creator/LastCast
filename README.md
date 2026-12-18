@@ -41,6 +41,8 @@ Three more species join the lake as you play. The journal shows what each needs 
 | Walleye | Landing 10 fish | Make three short lifts on slow or steady: hold for about half a second, then pause. |
 | Muskellunge | Earning 8 trophies | On fast, hold and sweep the rod from the top of the screen to the bottom and back. |
 
+Watch the water for rising fish: rings spread and a back breaks the surface. Work the lure through a fresh rise and the fish there follow it more than twice as fast.
+
 ## Read the fish
 
 - Bluegill dart in quick, short bursts.
@@ -92,6 +94,7 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `motion.js` draws the articulated angler and boat.
 - `paint.js` renders the lake, fish, effects, and HUD.
 - `sky.js` runs the weather, lightning, the lantern, wildlife sounds and the lake's secrets. It uses its own random sequence so the atmosphere never shifts gameplay randomness.
+- `life.js` adds life on the lake: rising fish, wildlife and a few more secrets. Like `sky.js` it uses only the atmosphere random sequence.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 

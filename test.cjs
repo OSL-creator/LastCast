@@ -19,7 +19,7 @@ await p.addInitScript(()=>{let seed=53;Math.random=()=>((seed=Math.imul(seed,166
 await p.goto('http://127.0.0.1:'+server.address().port+'/LastCast/')
 await p.waitForFunction(()=>time>.15)
 // Hold the weather and the lantern steady so scripted casts never meet the moon by chance.
-const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35})
+const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null})
 await calmSky()
 const shot=name=>process.env.UPDATE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+name+'.png'})
 await shot('splash')
@@ -305,6 +305,28 @@ const v5=await p.evaluate(()=>{
  window.onkeydown({key:' ',repeat:false,preventDefault(){}})
  check(state==='charge','next key casts '+state);held=false;reset()
  asleep=true;state='bite';dozeStep(.1);check(!asleep,'a bite wakes him');reset()
+ // Life on the lake. Rises, stars, bottles and bats appear when it is on.
+ {life.off=false;sky.rain=.1;let r=0,s=0,b=0,f=0
+  for(let i=0;i<900*10;i++){lifeStep(.1);r=Math.max(r,rises.length);if(star)s++;if(bottle)b++;if(bats)f++}
+  check(r>0&&s>0&&b>0&&f>0,'life appears '+[r,s,b,f])
+  sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null}
+ // A fresh rise next to the lure more than doubles its pull; an old or distant one does nothing.
+ cast();check(state==='wait'&&riseBoost()===1,'no rise, no boost')
+ rises.push({x,y,t:0,hit:false});check(riseBoost()>2,'fresh rise boosts')
+ rises[0].t=5.5;check(riseBoost()===1,'old rise fades');rises[0]={x:x-300,y,t:0};check(riseBoost()===1,'distant rise')
+ rises.length=0;reset()
+ // A shooting star clicked in flight grants a wish: the next fish is 30% heavier, once.
+ star={x0:600,y0:30,t:.3};{const [u,v]=starHead();check(lifeClick(u,v)&&wish&&data.eggs.includes('wish')&&!star,'wish made')}
+ check(wishWeight(10)===13&&!wish&&wishWeight(10)===10,'wish used once')
+ // Bottles: five notes, 20 coins each, then empty ones.
+ {data.notes=[];const coins0=data.coins
+  for(let i=0;i<6;i++){bottle={x:1000,y:450,t:0};check(lifeClick(1000,450)&&panel.open,'bottle '+i);closePanel()}
+  check(data.notes.length===5&&data.coins===coins0+100&&data.eggs.includes('bottle'),'five notes '+data.notes+' '+(data.coins-coins0))
+  book();check(document.querySelector('dialog').textContent.includes('Messages in bottles'),'notes in journal');closePanel()}
+ // The boat at 3:33 vanishes when clicked.
+ {const t0=time;time=(214-102)*12;const g=ghostState();check(g&&g.a>.3,'ghost boat at 3:34')
+  check(lifeClick(g.x,g.y)&&ghost.gone&&data.eggs.includes('ghost')&&!ghostState(),'ghost vanishes')
+  time=(140-102)*12;ghost.gone=false;check(!ghostState(),'no ghost at 2:20');time=t0}
  // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
  boss=-1;fish=1
  const common=[inGold(7/32),biteWindow(),netSpeed()]

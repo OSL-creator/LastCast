@@ -31,7 +31,7 @@ b{color:#ffc472}
 </style>
 <main>
 <canvas width="1672" height="941" aria-label="Last Cast fishing lake. Hold to cast, release at the glowing ring."></canvas>
-<section id="title" onpointerdown="audio()"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play">Play</button><button id="help">How to play</button><button id="settings">Settings</button></section>
+<section id="title"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play" disabled>Loading…</button><button id="help">How to play</button><button id="settings">Settings</button></section>
 <nav hidden>
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
 <button id="book" title="Catch journal (J)" aria-label="Catch journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
@@ -40,8 +40,21 @@ b{color:#ffc472}
 </nav>
 </main>
 <dialog></dialog>
-<script src="swim.js"></script>
-<script src="game.js"></script>
-<script src="motion.js"></script>
-<script src="paint.js"></script>
+<script>
+let loadFailed=false
+function loadError(){
+ loadFailed=true
+ const play=document.querySelector('#play')
+ play.disabled=false
+ play.textContent='Load failed · Retry'
+ play.onclick=()=>location.reload()
+}
+</script>
+<script src="swim.js?v=031"></script>
+<script src="game.js?v=031"></script>
+<script src="motion.js?v=031"></script>
+<script src="paint.js?v=031"></script>
+<script>
+if(typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function')loadError()
+</script>
 </html>

@@ -150,7 +150,7 @@ function hud(){
   gauge(power,k=>Math.abs(820+730*k-spotX)<76?gold:'#72bdc6')
  }else if(state==='wait')label('WAIT FOR THE BITE',853)
  else if(state==='bite'){
-  label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
+  label('HOLD TO HOOK!',y-74,36,gold,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
  }else if(state==='fight'){
   let hint=phase==='warn'?'RELEASE NOW':canCounter()?'MOVE '+(dir>0?'UP':'DOWN')+' TO COUNTER':phase==='run'&&!counter?'LET IT RUN':held?'REELING':'HOLD TO REEL'
@@ -185,5 +185,16 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-lake.src='lake.png';boat.src='boat.png'
-Promise.all([lake.decode(),boat.decode()]).then(()=>requestAnimationFrame(frame))
+async function loadArt(image,path){
+ for(const url of [path,path+'?retry=1']){
+  image.src=url
+  try{await image.decode();return}catch{}
+ }
+ throw Error('Missing artwork')
+}
+Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
+ if(loadFailed)return
+ document.querySelector('#play').disabled=false
+ document.querySelector('#play').textContent='Play'
+ requestAnimationFrame(frame)
+}).catch(loadError)

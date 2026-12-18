@@ -6,9 +6,9 @@ A night fishing game for desktop browsers. Cast into a mountain lake, read the f
 
 ## Play
 
-Open `index.html` in Chrome with the other files beside it. The game uses Canvas and Web Audio. No build, account, or network connection is required. Audio starts after your first interaction.
+Open `index.html` in Firefox, Chrome, or Opera GX with the other files beside it. The game uses Canvas and Web Audio. No build, account, or network connection is required. Audio starts after your first interaction.
 
-Your first guided catch waits for your counters. Turn the guide on or off in Settings on the title screen.
+Your first guided catch slows down during counters and protects your line. Turn the guide on or off in Settings on the title screen.
 
 | Action | Control |
 | --- | --- |

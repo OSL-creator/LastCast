@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 // Exercise the same relative URLs as a repository hosted under /LastCast/.
 const server=http.createServer((req,res)=>{
- const match=/^\/LastCast\/([\w.-]*)$/.exec(req.url)
+ const match=/^\/LastCast\/([\w.-]*)$/.exec(req.url.split('?')[0])
  const file=match&&(match[1]||'index.html')
  const mime=file&&({'.js':'text/javascript','.png':'image/png','.html':'text/html'})[path.extname(file)]
  if(!mime || !fs.existsSync(path.join(__dirname,file))){res.writeHead(404);res.end();return}
@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(path.join(__dirname,file)).pipe(res)
 })
 ;(async()=>{
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const browser=await chromium.launch({...(process.env.OPERA_EXE?{executablePath:process.env.OPERA_EXE}:{channel:'chrome'}),headless:true})
 try{
 const p=await browser.newPage({viewport:{width:1152,height:648}})
 p.on('pageerror',e=>{console.error(e);process.exitCode=1})
@@ -33,17 +33,25 @@ await mouse.up()
 await p.waitForFunction(()=>state==='bite')
 await mouse.click(820,310)
 await p.waitForFunction(()=>state==='fight')
+await p.waitForFunction(()=>fightTime>.18&&tension<.36)
 await mouse.down()
 await p.waitForFunction(()=>phase==='warn')
 await mouse.up()
 await p.waitForFunction(()=>phase==='run')
-await p.waitForTimeout(850)
+await p.waitForFunction(()=>swim.z>30)
 await shot('counter')
 await mouse.move(730,await p.evaluate(()=>dir>0?180:490))
 await mouse.down()
 await p.waitForTimeout(280)
 await shot('fight')
 assert.equal(await p.evaluate(()=>counters),1)
+await mouse.up()
+const airborne=await p.evaluate(()=>[swim.z,tension])
+assert(airborne[0]>0)
+await p.waitForFunction(()=>swim.landings>0&&phase==='rest')
+assert(await p.evaluate(before=>swim.z===0&&Math.abs(tension-before)>.01,airborne[1]))
+console.log('PASS unheld hook, airborne release, splash and changing tension')
+await mouse.down()
 for(let i=0;i<12;i++){
  await p.waitForFunction(()=>phase==='warn'||state!=='fight')
  await mouse.up()
@@ -95,6 +103,17 @@ const result=await p.evaluate(()=>{
  check(data.gear[0]===1,'shop')
  return outcomes
 })
+await p.addInitScript(()=>{
+ window.AudioContext=class {constructor(){throw Error('No audio')}}
+ HTMLCanvasElement.prototype.setPointerCapture=()=>{throw Error('No capture')}
+})
+await p.reload()
+await p.click('#play')
+await mouse.move(820,307);await mouse.down()
+await p.waitForFunction(()=>state==='charge')
+await mouse.up()
+await p.waitForFunction(()=>state==='flight'||state==='wait')
+console.log('PASS audio and pointer capture fallback')
 console.log('PASS slack, snap, late, early, shop, five max-weight fights',result)
 }finally{server.close();await browser.close()}
 })()

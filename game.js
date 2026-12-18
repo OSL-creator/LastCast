@@ -13,7 +13,16 @@ let data={coins:0,streak:0,best:0,records:{},gear:[0,0,0],mute:false}, volatile=
 try{Object.assign(data,JSON.parse(localStorage.getItem(key)))}catch{volatile=true}
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{volatile=true}}
 let ac,bus,noise
+let audioFailed=false
 function audio(){
+ if(audioFailed)return
+ try{startAudio()}catch{
+  audioFailed=true
+  if(bus)bus.disconnect()
+  ac=null
+ }
+}
+function startAudio(){
  if(!ac && window.AudioContext){
   ac=new AudioContext();bus=ac.createGain();bus.connect(ac.destination)
   noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate)
@@ -21,7 +30,7 @@ function audio(){
   for(let i=0;i<a.length;i++)a[i]=rand()*2-1
   hiss(900,.09,0);hiss(4600,.018,0)
  }
- if(ac){ac.resume();bus.gain.value=data.mute?0:.72}
+ if(ac){ac.resume().catch(()=>{});bus.gain.value=data.mute?0:.72}
 }
 function hiss(freq,vol,d){
  if(!ac)return
@@ -93,11 +102,8 @@ function steer(value){
 function netSpeed(){return guided?2:3.7}
 function biteWindow(){return guided?3:1.12+.12*data.gear[2]}
 function fight(dt){
- // During the lesson, wait for each input without draining line or stamina.
- if(guided){
-  if(phase==='warn'&&held || canCounter() || phase==='rest'&&!held)return
-  if(phase==='run'&&counter&&!held)return
- }
+ // Slow the lesson's counter window without ever stopping flight or line physics.
+ if(guided && phase==='run' && !counter)dt*=.58
  const [,max,run,rest]=species[fish]
  fightTime+=dt;remaining-=dt
  if(remaining<=0){
@@ -112,7 +118,11 @@ function fight(dt){
  const pull=advanceFish(dt)
  // Reel torque and fish pull load the rod. Drag bleeds pressure as the spool slips.
  tension=clamp(tension+dt*((held?.53:-.18)+pull-.61*tension-data.gear[0]*.035),0,1.1)
- if(guided)tension=clamp(tension,.24,.86)
+ if(guided){
+  // Gentle drag near the limits keeps the line safe but responsive.
+  tension+=dt*(Math.max(0,.26-tension)*6-Math.max(0,tension-.73)*6)
+  tension=clamp(tension,.13,.96)
+ }
  const danger=tension>=1||tension<.105
  stress=Math.max(0,stress+dt*(danger?1:-2))
  if(danger)mistakes+=dt
@@ -129,7 +139,7 @@ function fight(dt){
 }
 function step(dt){
  time+=dt;age+=dt
- const reeling=state==='fight'&&held&&phase!=='warn'&&!canCounter()
+ const reeling=state==='fight'&&held
  if(reeling)crank+=dt*(8+4*tension)
  const strain=state==='fight'?tension*.08+swim.load*.11+swim.kick*.065+swim.impact*.03:0
  lean+=(strain-lean)*dt*7
@@ -191,7 +201,7 @@ function shop(){
   data.coins-=90*(1+data.gear[i]++);save();chord(523,659);shop()
  })
 }
-const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. Wait for HOOK, then click.</p>
+const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. Wait for HOOK, then click and hold to start reeling.</p>
 <p><b>Reel.</b> Hold left-click to bring the fish closer. Release when warned. Blue means reel in, cream is safe, red means let go.</p>
 <p><b>Counter.</b> When the arrow appears, move your mouse toward the top or bottom edge it points to, or tap ↑ or ↓. A counter weakens the run. Pike turn twice, so watch for a second arrow. Hold again to reel.</p>
 <p><b>Land.</b> Click when the moving marker enters gold.</p>`
@@ -199,7 +209,7 @@ function pause(){
  modal('Fishing guide',instructions,[['Resume',closePanel]])
 }
 function settings(){
- modal('Settings','<p>The guided catch waits for your first counters and protects your line until you land a fish.</p>',[
+ modal('Settings','<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>',[
   [data.mute?'Sound off':'Sound on',()=>{mute();settings()}],
   [guided?'Guide on':'Guide off',()=>{guided=!guided;data.trained=!guided;save();settings()}],
   ['Back',closePanel]])
@@ -219,8 +229,8 @@ for(const [id,fn] of Object.entries({sound:mute,book,shop,pause}))document.query
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 function move(e){const r=canvas.getBoundingClientRect();if(!panel.open)steer((e.clientY-r.top)*941/r.height)}
 canvas.onpointermove=move
-canvas.onpointerdown=e=>{if(e.button===0&&e.isPrimary){canvas.setPointerCapture(e.pointerId);move(e);press()}}
-canvas.onpointerup=e=>{if(e.isPrimary)release()}
+canvas.onpointerdown=e=>{if(e.button===0&&e.isPrimary){move(e);press();try{canvas.setPointerCapture(e.pointerId)}catch{/* Window handles release outside the canvas. */}}}
+window.onpointerup=e=>{if(e.isPrimary&&e.button===0)release()}
 canvas.onpointercancel=()=>{held=false;if(state==='charge')reset()}
 window.onkeydown=e=>{
  if(panel.open||e.repeat||state==='title')return

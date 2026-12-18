@@ -23,7 +23,11 @@ function crew(){
  layer('M329 420L384 408L422 407L443 415L451 439L464 438L470 451L422 462L356 460L329 447Z')
  c.save()
  c.translate(358,439);c.rotate(-lean+.012*sin(time*2));c.translate(-358,-439+1.6*sin(time*2))
- layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L381 378L416 370L431 379L430 401L391 403L389 419L352 449L332 448L307 432L305 405L323 374L308 363Z')
+ layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L376 375L378 399L373 420L352 449L332 448L307 432L305 405L323 374L308 363Z')
+ // Isolate the spool from the painted wrist. Only the animated hand turns the crank.
+ line(373,401,406,378,'#1b1616',9)
+ line(373,399,406,377,'#ad7235',4)
+ layer('M411 377L423 376L429 382L427 396L419 401L408 399L406 388Z')
  const m=c.getTransform()
  gripX=m.a*405+m.c*378+m.e;gripY=m.b*405+m.d*378+m.f
  // Crank pin drives a two-link sleeve and wrist.

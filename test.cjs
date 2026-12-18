@@ -327,6 +327,37 @@ const v5=await p.evaluate(()=>{
  {const t0=time;time=(214-102)*12;const g=ghostState();check(g&&g.a>.3,'ghost boat at 3:34')
   check(lifeClick(g.x,g.y)&&ghost.gone&&data.eggs.includes('ghost')&&!ghostState(),'ghost vanishes')
   time=(140-102)*12;ghost.gone=false;check(!ghostState(),'no ghost at 2:20');time=t0}
+ // Gar: one strike bounces off; two quick strikes set the hook; a slow second one loses it.
+ fish=GAR;weight=6;x=1300;y=460;enter('bite');press()
+ check(state==='bite'&&garFirst>=0,'gar first strike '+state);advance(.3);press();check(state==='fight','gar second strike '+state)
+ reset();fish=GAR;enter('bite');press();advance(.8);check(state==='lost'&&note.includes('BOUNCED'),'gar bounces '+note);reset()
+ check(fightTo(GAR,-1,normal)==='net','gar fight '+state+' '+note);log.push(['Longnose gar',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught'&&data.records['Longnose gar'],'land gar');closePanel()
+ // Gar only after 3:00 and only through a rise.
+ {const t0=time,got=new Set(),late=new Set()
+  for(let k=0;k<40;k++){if(panel.open)closePanel();time=(185-102)*12;cast();rises.push({x,y,t:0,hit:false});press();until(()=>state!=='wait',5);release();if(state==='bite')got.add(fish);rises.length=0}
+  for(let k=0;k<25;k++){if(panel.open)closePanel();time=(185-102)*12;cast();press();until(()=>state!=='wait',5);release();if(state==='bite')late.add(fish)}
+  for(let k=0;k<25;k++){if(panel.open)closePanel();time=(130-102)*12;cast();rises.push({x,y,t:0,hit:false});press();until(()=>state!=='wait',5);release();if(state==='bite')late.add(fish);rises.length=0}
+  check(got.has(GAR)&&!late.has(GAR),'gar through rises after 3:00 '+[...got]+' / '+[...late]);time=t0;reset()}
+ // Bowfin: gulps for air, and reeling during a gulp gains much faster.
+ {let gulpGained=0,plainGained=0,last=0
+  check(fightTo(BOWFIN,-1,()=>{normal();const d=last-dist;if(held&&d>0){if(swim.gulp>0)gulpGained+=d;else plainGained+=d}last=dist})==='net'&&swim.gulps>0,'bowfin fight '+state+' '+note+' '+swim.gulps)
+  log.push(['Bowfin',fightTime.toFixed(1),counters,swim.gulps])}
+ until(()=>inGold(netPosition()),3);press();check(state==='caught'&&data.records.Bowfin,'land bowfin');closePanel()
+ swim.gulp=1;fish=BOWFIN;check(gulpGain()>2,'gulp gain');swim.gulp=0;check(gulpGain()===1,'no gulp gain')
+ // Bowfin takes a paused lure on dry nights only.
+ {const dry=new Set(),wet=new Set()
+  for(let k=0;k<30;k++){if(panel.open)closePanel();sky.rain=.1;cast();until(()=>state!=='wait',6);if(state==='bite')dry.add(fish)}
+  for(let k=0;k<20;k++){if(panel.open)closePanel();sky.rain=.35;cast();until(()=>state!=='wait',6);if(state==='bite')wet.add(fish)}
+  check(dry.has(BOWFIN)&&!wet.has(BOWFIN),'bowfin on dry nights '+[...dry]+' / '+[...wet]);reset()}
+ // Chum: bought in the shop, scattered with C on the cast spot, and draws fish faster.
+ {data.coins+=100;data.chum=0;const coins0=data.coins;shop()
+  panel.querySelector('button[data-slot="chum"]').click()
+  check(data.chum===3&&data.coins===coins0-30,'chum bought '+data.chum);closePanel()
+  reset();window.onkeydown({key:'c',repeat:false,preventDefault(){}})
+  check(chumCloud&&chumCloud.x===spotX&&data.chum===2,'chum on the cast spot')
+  cast();chumCloud={x,y,t:0};check(chumBoost()===1.6,'chum boost');chumCloud.x+=400;check(chumBoost()===1,'far from chum')
+  for(let i=0;i<61*10;i++)chumStep(.1);check(!chumCloud,'chum fades');reset()}
  // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
  boss=-1;fish=1
  const common=[inGold(7/32),biteWindow(),netSpeed()]
@@ -370,7 +401,7 @@ const v5=await p.evaluate(()=>{
  // Shop pictures and cosmetics.
  data.coins=1000;shop()
  const imgs=[...panel.querySelectorAll('img')]
- check(imgs.length===11&&imgs.every(i=>i.src.startsWith('data:image/png')),'shop pictures')
+ check(imgs.length===12&&imgs.every(i=>i.src.startsWith('data:image/png')),'shop pictures')
  panel.querySelector('[data-id="chartreuse"]').click()
  check(data.lure==='chartreuse'&&data.coins===800&&data.owned.includes('chartreuse'),'buy lure')
  closePanel();book();check(/Legends/.test(panel.innerText)&&/Oddities/.test(panel.innerText),'journal sections');closePanel()

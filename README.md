@@ -43,6 +43,10 @@ Three more species join the lake as you play. The journal shows what each needs 
 
 Watch the water for rising fish: rings spread and a back breaks the surface. Work the lure through a fresh rise and the fish there follow it more than twice as fast.
 
+Two fish answer tactics rather than a retrieve. After 3:00, a lure worked through a rise can draw a **longnose gar**: its mouth is bone, so the first strike only knocks the hook, and you must strike again within a moment. On dry nights a paused lure can draw a **bowfin**, which rises to gulp air every few seconds; reel hard while it gulps.
+
+The tackle shop sells a **chum bucket** (30 coins, three scoops). Press C, or click the bucket under the clock, to scatter a scoop on the gold cast spot, or at the lure once it is out. For a minute, fish near the cloud follow the lure 1.6 times as fast, and that stacks with a rise.
+
 ## Read the fish
 
 - Bluegill dart in quick, short bursts.
@@ -95,6 +99,7 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `paint.js` renders the lake, fish, effects, and HUD.
 - `sky.js` runs the weather, lightning, the lantern, wildlife sounds and the lake's secrets. It uses its own random sequence so the atmosphere never shifts gameplay randomness.
 - `life.js` adds life on the lake: rising fish, wildlife and a few more secrets. Like `sky.js` it uses only the atmosphere random sequence.
+- `tactics.js` holds the gar's double strike, the bowfin's air gulps and chum.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 

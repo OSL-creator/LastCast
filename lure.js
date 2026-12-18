@@ -88,7 +88,7 @@ function workLure(dt){
   else if(held&&speed<2&&l.wind>.24)target=speed
   else if(l.rest>.75)target=3
   if(target!==l.target){l.target=target;l.interest=0}
-  if(target>=0)l.interest+=dt*(accurate?1.24:1)*riseBoost()/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)*riseBoost()*chumBoost()/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
   if(l.interest>=.72){l.following=true;tone(280,430,.13)}
  }
  if(!l.following)return
@@ -101,6 +101,9 @@ function workLure(dt){
  if(sky.severe&&fish!==LANTERN&&fx()<.3)fish=STURGEON
  // While the cabin lights are out on schedule, about one bite in three is that blackout's fish.
  {const b=blackout();if(b&&fish!==LANTERN&&fish!==STURGEON&&fx()<1/3)fish=b.fish}
+ // Tactics: a lure worked through a rise after 3:00 can draw a gar; a paused lure on a dry night, a bowfin.
+ if(fish<REGULAR&&l.onRise&&clockMin()>=180&&fx()<.35)fish=GAR
+ else if(fish===3&&sky.rain<.3&&fx()<.3)fish=BOWFIN
  // Legends only appear once the angler has some experience.
  boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false

@@ -29,6 +29,7 @@ function lakeView(){
  hillFog()
  fogDraw()
  lifeNear()
+ chumDraw()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -64,8 +65,8 @@ function lakeView(){
  if(sky.surge>.2){c.save();c.globalAlpha=Math.min(1,sky.surge*1.2);c.strokeStyle='#a9d6f099';c.lineWidth=2.6;c.stroke(near);c.restore()}
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34][fish]
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45,1.5,1.05][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34,.42,.9][fish]
  if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
@@ -129,7 +130,8 @@ function tackle(){
   c.globalAlpha=1
   const shakeHead=run&&fish===2?sin(time*43)*.24:0
   // Below the surface the fish is a dim, wavering shape. Only a leap shows it in full.
-  const sub=state==='net'?.5:clamp(1-swim.z/18)
+  // A bowfin gulping air shows at the surface.
+  const sub=state==='net'?.5:swim.gulp>0&&state==='fight'?.2:clamp(1-swim.z/18)
   d=y-21-swim.z+sin(swim.tail*.5)*5+sub*10
   if(swim.z>15){
    c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
@@ -173,6 +175,7 @@ function gauge(value,colors){
  box(u-2,881,4,26,'#022435')
 }
 function hud(){
+ chumHud()
  if(state==='title')return
  const min=102+Math.floor(time/12)
  for(let i=-16;i<=16;i++){
@@ -207,6 +210,7 @@ function hud(){
   if(swim.snag)hint='SNAGGED  /  LET GO'
   if(fish===CRAPPIE&&tension>.8)hint='PAPER MOUTH  /  EASE OFF'
   if(swim.still>0)hint='IT WENT STILL  /  STOP REELING'
+  if(swim.gulp>0)hint='IT GULPS AIR  /  REEL NOW!'
   if(fish===EEL){
    hint=swim.twist>.7?'LINE TWISTING  /  LET IT UNWIND':hint
    c.fillStyle='#0008';c.fillRect(640,58,300,10)

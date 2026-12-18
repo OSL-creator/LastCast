@@ -14,6 +14,7 @@ const bottleNotes=[
  ['The last note, signed R.','To whoever finds the last of these: the fish were never the point. The quiet is. Stay till dawn.']]
 
 function lifeStep(dt){
+ chumStep(dt)
  for(const r of rises)r.t+=dt
  while(rises.length&&rises[0].t>6)rises.shift()
  if(star&&(star.t+=dt)>1.6)star=null
@@ -37,6 +38,7 @@ function riseBoost(){
  if(state!=='wait')return 1
  const r=rises.find(r=>r.t<5&&Math.abs(r.x-x)<85&&Math.abs(r.y-y)<45)
  if(!r)return 1
+ lure.onRise=true
  if(!r.hit){r.hit=true;if(calm())say('ON THE RISE',.9)}
  return 2.2
 }
@@ -58,6 +60,7 @@ function ghostState(){
 // Clicks on the sky and water between casts.
 function lifeClick(u,v){
  if(state!=='ready'&&state!=='wait')return false
+ if(data.chum>0&&chumButton(u,v)){tossChum();return true}
  if(star&&star.t<1.6){
   const [sx,sy]=starHead()
   if(Math.hypot(u-sx,v-sy)<60){

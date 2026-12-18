@@ -19,8 +19,11 @@ const species=[
  // Hidden. Each bites only while the cabin lights are out on schedule.
  ['Black crappie',2,.8,2.2,.5,'#9aa58a','#2f3a33'],
  ['Burbot',8,1.4,2.4,.62,'#7d6e4c','#4a3d28'],
- ['American eel',4,1.6,2,.6,'#5e6a4a','#c9c39a']]
-const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12
+ ['American eel',4,1.6,2,.6,'#5e6a4a','#c9c39a'],
+ // Hidden. Each answers a tactic: casting to rises late at night, or a paused lure on dry nights.
+ ['Longnose gar',9,1.5,2.2,.6,'#8a8f6a','#3f4630'],
+ ['Bowfin',7,1.4,2.3,.62,'#5d6b4a','#2c3522']]
+const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
@@ -148,6 +151,7 @@ function press(){
  else if(state==='wait')held=true
  else if(state==='tap')lose('SPOOKED','WAIT FOR THE SECOND PULL')
  else if(state==='bite'){
+  if(fish===GAR&&!garStrike())return
   newFish();perfect=age<.36;enter('fight');held=true;splash(40);shake=8
   if(boss>=0){say('BOSS · '+bossOf().name.toUpperCase()+'  /  '+bossOf().trick,2.4);chord(220,330,440,660);shake=12}
   else say(perfect?'PERFECT HOOK':'HOOKED',.85)
@@ -204,6 +208,7 @@ function fight(dt){
  if(fish===5)extra=pumpCatfish(dt,running)
  if(boss===2)extra+=weedSnag(dt)
  if(fish===BURBOT)burbotStill(dt)
+ if(fish===BOWFIN)bowfinStep(dt)
  // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
  if(swim.jolt>0){swim.jolt-=dt;extra+=held?4:.35}
  // Reel torque and fish pull load the rod. Drag bleeds pressure as the spool slips.
@@ -234,7 +239,7 @@ function fight(dt){
   if(swim.slackAir>.3)return lose('HOOK THROWN','KEEP IT TIGHT IN THE AIR')
  }
  if(tension>.2)energy=clamp(energy-dt*tension*(.135+Number(opposed&&running)*.14)*(boss>=0?.72:1))
- let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)/(1+.055*Math.min(fish,5)+.12*weight/max)
+ let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)*gulpGain()/(1+.055*Math.min(fish,5)+.12*weight/max)
  swimDistance(dt,pull,gain)
  if((tick-=dt)<0){
   if(held||running){tone(held?580+tension*490:320,180,.05,.055);hiss(2500,.06,.045)}
@@ -263,7 +268,7 @@ function burbotStill(dt){
  }
  s.grace=Math.max(0,(s.grace||0)-dt)
  s.nap=(s.nap??4)-dt
- if(phase==='rest'&&s.nap<=0&&!s.final){s.still=1.6+rand()*.6;s.nap=5+rand()*3;say('IT WENT STILL  /  STOP REELING',1.4);tone(200,160,.3,.05)}
+ if(phase==='rest'&&s.nap<=0&&!s.final){s.still=1.6+rand()*.6;s.nap=5+rand()*3;tone(200,160,.3,.05)}
 }
 // Catfish dive: short lifts gain on the fish, a lift held too long overloads the line.
 function pumpCatfish(dt,running){
@@ -331,7 +336,7 @@ function step(dt){
    if(--tapsLeft>0){enter('tap');splash(5);tone(700,640,.06,.05)}
    else{enter('bite');splash(18);chord(880,1175)}
   }break
- case 'bite':if(age>biteWindow())lose('MISSED BITE','CLICK ON HOOK');break
+ case 'bite':if(age>biteWindow())lose('MISSED BITE','CLICK ON HOOK');else if(garBounced())lose('HOOK BOUNCED OFF','BONY MOUTH  /  STRIKE TWICE, FAST');break
  case 'fight':fight(dt);break
  case 'eight':figureEight();break
  case 'lost':if(age>2.2)reset()
@@ -400,7 +405,9 @@ function book(){
  ;[[STURGEON,'⚡','Comes up from the deep in severe storms. Feels every thunderclap.'],
   [CRAPPIE,'☾','Bites while the left cabin is dark, around 2:30. Paper mouth: stay out of the red.'],
   [BURBOT,'☾','Bites while the right cabin is dark, around 3:15. Plays dead: stop reeling when it goes still.'],
-  [EEL,'☾','Bites when both cabins go dark, around 4:00. Twists the line: let it unwind.']].forEach(([i,mark,text])=>{
+  [EEL,'☾','Bites when both cabins go dark, around 4:00. Twists the line: let it unwind.'],
+  [GAR,'◎','Takes a lure worked through a rise after 3:00. Bony mouth: strike twice, fast.'],
+  [BOWFIN,'◎','Takes a paused lure on dry nights. Reel hard while it gulps air.']].forEach(([i,mark,text])=>{
   const r=data.records[species[i][0]]
   if(r)rows.push('<div class="row"><div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
  })
@@ -421,11 +428,13 @@ function shop(){
   const owned=data.owned.includes(id),using=data[slot]===id
   return '<div class="row"><div class="item"><img alt="" src="'+icon(slot,id)+'"><div>'+name+'<small>'+(slot==='lure'?'Lure paint':'Lantern glass')+' · looks only</small></div></div><button data-slot="'+slot+'" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
  }))
- modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Cosmetics</h3>'+looks.join(''),[['Back',closePanel]])
+ const supplies='<div class="row"><div class="item"><img alt="" src="'+icon('chum')+'"><div>Chum bucket · '+(data.chum||0)+' left<small>'+CHUM_SCOOPS+' scoops. Press C to scatter one on the cast spot. Fish there bite faster for a minute.</small></div></div><button data-slot="chum" '+(data.coins<CHUM_COST?'disabled':'')+'>'+CHUM_COST+' coins</button></div>'
+ modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Cosmetics</h3>'+looks.join('')+'<h3>Supplies</h3>'+supplies,[['Back',closePanel]])
  panel.querySelectorAll('.row button').forEach((b,i)=>b.onclick=i<3?()=>{
   data.coins-=90*(1+data.gear[i]++);save();chord(523,659);shop()
  }:()=>{
   const {slot,id}=b.dataset,set=slot==='lure'?lures:lamps
+  if(slot==='chum'){buyChum();shop();return}
   if(!data.owned.includes(id)){data.coins-=set[id][1];data.owned.push(id)}
   data[slot]=id;save();chord(523,659,784);shop()
  })
@@ -491,7 +500,7 @@ window.onkeydown=e=>{
  typed=(typed+e.key.toLowerCase()).slice(-4)
  if(typed==='loon'){callLoon();typed=''}
  if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}
- let fn={Escape:pause,j:book,t:shop,m:mute,l:relight,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
+ let fn={Escape:pause,j:book,t:shop,m:mute,l:relight,c:tossChum,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
  if(fn){e.preventDefault();fn()}
 }
 window.onkeyup=e=>{if(e.key===' ')release()}

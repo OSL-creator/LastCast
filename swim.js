@@ -14,11 +14,13 @@ const styles=[
  {speed:240,turn:4,leap:0,resist:.36,warning:'DEEP ROLL'},
  {speed:200,turn:3,leap:0,resist:.24,warning:'SOFT RUN'},
  {speed:230,turn:2.5,leap:0,resist:.32,warning:'BURBOT DIVE'},
- {speed:260,turn:5,leap:0,resist:.3,warning:'EEL ROLL'}
+ {speed:260,turn:5,leap:0,resist:.3,warning:'EEL ROLL'},
+ {speed:300,turn:3.5,leap:0,resist:.3,warning:'GAR THRASH'},
+ {speed:250,turn:3,leap:0,resist:.34,warning:'BOWFIN SURGE'}
 ]
 let swim
 function newFish(){
- swim={grace:0,twist:0,tear:0,still:0,nap:4,stillHeld:0,bolts:0,vy:0,vx:0,z:0,vz:0,load:0,tail:0,tilt:0,kick:0,run:0,final:false,
+ swim={gulp:0,gulpT:4,gulps:0,grace:0,twist:0,tear:0,still:0,nap:4,stillHeld:0,bolts:0,vy:0,vx:0,z:0,vz:0,load:0,tail:0,tilt:0,kick:0,run:0,final:false,
        elapsed:0,window:0,impact:0,landings:0,launch:false,reversed:false}
  trail=[]
 }
@@ -113,6 +115,16 @@ function advanceFish(dt){
     // Eel: a writhing, corkscrewing run.
     turn=1.1+.6*Math.sin(t*9)
     effort=.95+.2*Math.sin(t*7)
+    break
+   case 13:
+    // Gar: a fast, straight slash near the surface.
+    turn=.4+.2*Math.sin(t*3)
+    effort=1+.25*Math.sin(t*6)
+    break
+   case 14:
+    // Bowfin: a stubborn, twisting bulldog run.
+    turn=.9+.4*Math.sin(t*4)
+    effort=1.1+.15*Math.sin(t*3)
     break
   }
  }

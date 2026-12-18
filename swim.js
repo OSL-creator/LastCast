@@ -1,0 +1,107 @@
+'use strict'
+// Distances are in lake pixels, speeds in pixels per active second.
+const styles=[
+ // lateral speed, turn response, leap speed, resistance after a counter
+ {speed:490,turn:22,leap:360,resist:.25,warning:'QUICK DART'},
+ {speed:430,turn:10,leap:825,resist:.26,warning:'LEAP'},
+ {speed:585,turn:15,leap:585,resist:.29,warning:'HEAD SHAKE'},
+ {speed:215,turn:4,leap:280,resist:.37,warning:'HEAVY RUN'},
+ {speed:710,turn:16,leap:530,resist:.31,warning:'ZIGZAG'}
+]
+let swim
+function newFish(){
+ swim={vy:0,vx:0,z:0,vz:0,load:0,tail:0,tilt:0,kick:0,run:0,final:false,
+       elapsed:0,window:0,impact:0,landings:0,launch:false,reversed:false}
+ trail=[]
+}
+function startRun(){
+ swim.run++
+ swim.elapsed=0
+ swim.window=.68
+ swim.launch=true
+ swim.reversed=false
+ swim.variation=.9+rand()*.2
+ swim.kick=1
+}
+function advanceFish(dt){
+ const s=swim,style=styles[fish],running=phase==='run'
+ const t=s.elapsed
+ let turn=1,effort=0
+ if(running){
+  s.elapsed+=dt
+  s.window=Math.max(0,s.window-dt)
+  // Wind up before breaking the surface. Countering limits the escape distance.
+  if(s.launch && t>.055){
+   s.launch=false
+   s.vz=style.leap*s.variation*(.84+.16*energy)
+   splash(fish===3?12:24)
+  }
+  switch(fish){
+   case 0:
+    turn=Math.cos(t*17)
+    effort=.54+.55*Math.abs(turn)
+    break
+   case 1:
+    turn=t<.48?1:-.9
+    effort=t<.22?1.28:t<.67?.78:1.14
+    break
+   case 2:
+    turn=t<.25?1:Math.sin(38*t)
+    effort=t<.28?1.55:.69+.39*Math.sin(t*32)
+    break
+   case 3:
+    effort=.86+.31*Math.sin(t*1.7)
+    turn=.78+.22*Math.cos(t*3)
+    break
+   case 4:
+    // A second, telegraphed turn requires a fresh counter.
+    if(!s.reversed&&t>=.61){
+     s.reversed=true;dir*=-1;counter=false;s.window=.46
+     s.kick=1;splash(14);tone(620,870,.15);ttl=0
+    }
+    turn=t<.12?-.42:1
+    effort=t<.12?.18:1.18
+    break
+  }
+ }
+ const stamina=.51+.49*energy
+ const braced=rod*dir<-.45
+ const resistance=counter?style.resist:braced?.78:1
+ const surge=s.final?1.24:1
+ const pull=effort*species[fish][4]*stamina*resistance*surge
+ s.load+=(pull-s.load)*dt*15
+ s.kick*=Math.exp(-dt*6)
+ s.impact*=Math.exp(-dt*9)
+ s.tail+=dt*(10+14*stamina+effort*15)
+ const lateral=running?dir*turn*style.speed*(counter?.66:1)*s.variation*stamina:
+   phase==='warn'?-dir*80:Math.sin(fightTime*(3+fish*.55))*95
+ const target=lateral+(450-y)*.87+rod*44
+ s.vy+=(target-s.vy)*dt*style.turn
+ y+=dt*s.vy
+ if(y<280||y>645){y=clamp(y,280,645);s.vy*=-.47}
+ if(s.vz||s.z){
+  s.vz-=1940*dt
+  s.z+=s.vz*dt
+  if(s.z<=0){
+   s.z=s.vz=0;s.impact=1;s.landings++
+   trail.push({x:x+36,y,t:time,impact:true})
+   splash(22+Math.round(style.leap/28));shake=style.leap/116
+   tone(160,42,.25,.14)
+  }
+ }
+ const pitch=clamp(.16-s.vy*.0011+s.vz*.00086,-.8,.95)
+ s.tilt+=(pitch-s.tilt)*dt*13
+ return pull
+}
+function swimDistance(dt,pull,gain){
+ const s=swim
+ // A sprint takes line even when the rod turns the fish. Spool speed lags changes.
+ const drive=pull*162+(phase==='run'?s.kick*185:0)-gain
+ s.vx+=(drive-s.vx)*dt*11
+ dist=clamp(dist+dt*s.vx,0,800)
+ x+=(670+dist-x)*Math.min(1,dt*14)
+ if(!s.final && dist<123 && phase==='rest'){
+  s.final=true
+  remaining=0
+ }
+}

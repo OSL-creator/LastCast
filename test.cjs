@@ -1,0 +1,100 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+// Exercise the same relative URLs as a repository hosted under /LastCast/.
+const server=http.createServer((req,res)=>{
+ const match=/^\/LastCast\/([\w.-]*)$/.exec(req.url)
+ const file=match&&(match[1]||'index.html')
+ const mime=file&&({'.js':'text/javascript','.png':'image/png','.html':'text/html'})[path.extname(file)]
+ if(!mime || !fs.existsSync(path.join(__dirname,file))){res.writeHead(404);res.end();return}
+ res.setHeader('Content-Type',mime)
+ fs.createReadStream(path.join(__dirname,file)).pipe(res)
+})
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true})
+try{
+const p=await browser.newPage({viewport:{width:1152,height:648}})
+p.on('pageerror',e=>{console.error(e);process.exitCode=1})
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+await p.addInitScript(()=>{let seed=53;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)})
+await p.goto('http://127.0.0.1:'+server.address().port+'/LastCast/')
+await p.waitForFunction(()=>time>.15)
+const shot=name=>process.env.UPDATE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+name+'.png'})
+await shot('splash')
+await p.click('#help')
+await p.getByText('Back').click()
+await p.click('#settings')
+await p.getByText('Back').click()
+await p.click('#play')
+await shot('preview')
+const mouse=p.mouse
+await mouse.move(820,307);await mouse.down()
+await p.waitForFunction(()=>power>.53)
+await mouse.up()
+await p.waitForFunction(()=>state==='bite')
+await mouse.click(820,310)
+await p.waitForFunction(()=>state==='fight')
+await mouse.down()
+await p.waitForFunction(()=>phase==='warn')
+await mouse.up()
+await p.waitForFunction(()=>phase==='run')
+await p.waitForTimeout(850)
+await shot('counter')
+await mouse.move(730,await p.evaluate(()=>dir>0?180:490))
+await mouse.down()
+await p.waitForTimeout(280)
+await shot('fight')
+assert.equal(await p.evaluate(()=>counters),1)
+for(let i=0;i<12;i++){
+ await p.waitForFunction(()=>phase==='warn'||state!=='fight')
+ await mouse.up()
+ if(await p.evaluate(()=>state!=='fight'))break
+ await p.waitForFunction(()=>phase==='run')
+ await mouse.move(730+i,await p.evaluate(()=>dir>0?180:490))
+ await mouse.down()
+}
+assert.equal(await p.evaluate(()=>state),'net')
+await p.waitForFunction(()=>Math.abs(Math.cos(age*netSpeed()))<.25)
+await mouse.click(600,400)
+assert.equal(await p.evaluate(()=>state),'caught')
+await p.getByText('Cast again').click()
+await p.reload()
+await p.waitForFunction(()=>time>.1)
+assert.equal(await p.evaluate(()=>data.streak),1)
+assert.equal(await p.evaluate(()=>guided),false)
+await p.click('#play')
+await p.click('#book')
+assert.match(await p.locator('dialog').innerText(),/kg/)
+await p.keyboard.press('Escape')
+console.log('PASS mouse catch, counter, net, journal, persisted streak')
+const result=await p.evaluate(()=>{
+ function advance(n){for(let i=0;i<n*120;i++)step(1/120)}
+ function check(ok,msg){if(!ok)throw Error(msg)}
+ panel.close()
+ enter('bite');press();release();advance(2);check(state==='lost'&&note.includes('LOOSE'),'slack')
+ aim=470;rod=0;enter('bite');press();advance(3.55);check(state==='lost'&&note.includes('SNAPPED'),'snap')
+ enter('bite');advance(1.2);check(state==='lost','missed')
+ enter('wait');press();check(state==='lost','early')
+ const outcomes=[]
+ for(let i=0;i<5;i++){
+  fish=i;weight=species[i][1];x=1500;y=460;enter('bite');press()
+  let peak=0,speed=0
+  for(let j=0;j<3600&&state==='fight';j++){
+   held=phase!=='warn'
+   if(phase==='run')steer(dir>0?260:690)
+   step(1/120)
+   peak=Math.max(peak,swim.z);speed=Math.max(speed,Math.abs(swim.vy))
+  }
+  check(state==='net','fight '+i+' '+note)
+  check(swim.landings>=2&&swim.final&&peak>8&&speed>60,'movement '+i)
+  if(i===4)check(counters===swim.run*2,'pike reversals')
+  outcomes.push([species[i][0],fightTime.toFixed(2),counters,Math.round(peak),Math.round(speed)])
+  advance(.42);press();check(state==='caught','landing')
+  closePanel()
+ }
+ shop();document.querySelector('.row button').click()
+ check(data.gear[0]===1,'shop')
+ return outcomes
+})
+console.log('PASS slack, snap, late, early, shop, five max-weight fights',result)
+}finally{server.close();await browser.close()}
+})()

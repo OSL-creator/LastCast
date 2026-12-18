@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Last Cast · Night Fishing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020f19;color:#ffe8bc;display:grid;place-items:center;height:100dvh;font:bold clamp(12px,1.25vw,21px) monospace;overflow:hidden}
+main{position:relative;width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+nav{position:absolute;right:2%;top:3%;display:flex;gap:8px}
+button{cursor:pointer;font:inherit;color:inherit;background:#041b28e8;border:1px solid #ad956b;padding:.6em .9em;box-shadow:0 3px #010e17}
+button:hover,button:focus{background:#215162;border-color:#fff}
+button:disabled{opacity:.55;cursor:default}
+nav button{border-color:#78939088;padding:.42em .64em}
+svg{width:1.28em;height:1.28em;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:middle}
+dialog{color:inherit;background:#061c29f7;border:2px solid #cca86c;box-shadow:0 0 0 5px #06131d;width:min(94%,34em);padding:1.45em;max-height:94dvh}
+dialog::backdrop{background:#00101a88}
+h2{margin:0 0 .6em;letter-spacing:.08em}p{color:#c8e1dd;line-height:1.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:1em;border-top:1px solid #35505a;padding:.65em 0}
+small{color:#8bdbd6;display:block;margin-top:.3em}
+footer{display:flex;gap:.7em;justify-content:center;margin-top:1em}
+[hidden]{display:none!important}
+#title{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding-left:30%;padding-top:5%;background:linear-gradient(0deg,#010e1c9c,transparent 71%)}
+h1{font:900 min(8vw,14vh) Georgia,serif;letter-spacing:.035em;margin:0;text-shadow:0 5px #77381b,0 10px 32px #000}
+#title p{font-size:.9em;letter-spacing:.28em;color:#92dcdc;margin:.8em 0 2.2em}
+#title button{width:min(22vw,39vh);min-width:134px;margin:.25em;letter-spacing:.1em;text-transform:uppercase}
+#play{background:#ffc161;color:#15232a;border-color:#ffebad}
+#play:hover{background:#ffe2a2}
+b{color:#ffc472}
+</style>
+<main>
+<canvas width="1672" height="941" aria-label="Last Cast fishing lake. Hold to cast, release at the glowing ring."></canvas>
+<section id="title" onpointerdown="audio()"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play">Play</button><button id="help">How to play</button><button id="settings">Settings</button></section>
+<nav hidden>
+<button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
+<button id="book" title="Catch journal (J)" aria-label="Catch journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
+<button id="shop" title="Tackle shop (T)" aria-label="Tackle shop"><svg viewBox="0 0 24 24"><path d="M2 8h20v12H2zM8 8V4h8v4M2 13h20M12 11v5"/></svg></button>
+<button id="pause" title="Pause and controls (Escape)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg></button>
+</nav>
+</main>
+<dialog></dialog>
+<script src="swim.js"></script>
+<script src="game.js"></script>
+<script src="motion.js"></script>
+<script src="paint.js"></script>
+</html>

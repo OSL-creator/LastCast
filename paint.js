@@ -1,0 +1,189 @@
+'use strict'
+const c=canvas.getContext('2d'), lake=new Image(), W=1672,H=941,cream='#ffedc7',gold='#ffbf55',ice='#91ede8',red='#ff7354'
+const {sin,cos,PI}=Math
+function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+function line(x,y,u,v,color,width=2){
+ c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function ring(x,y,r,color,width=2,ratio=.26){
+ c.beginPath();c.ellipse(x,y,r,r*ratio,0,0,PI*2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function glow(x,y,r,color){
+ let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');box(x-r,y-r,r*2,r*2,g)
+}
+function label(text,y,size=27,color=cream,x=836){
+ c.font='bold '+size+'px Consolas,monospace';c.textAlign='center';c.letterSpacing='2px'
+ c.lineWidth=6;c.strokeStyle='#011521';c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y)
+}
+const rain=Array.from({length:360},()=>({x:rand()*1800-60,y:185+rand()*760,offset:rand()*2,speed:800+rand()*550}))
+function lakeView(){
+ c.drawImage(boat,0,0,W,H)
+ // Refract strips of the reflected shore and hull.
+ for(let j=170;j<940;j+=4){
+  if(j>290&&j<540)continue
+  let shift=Math.round((sin(j*1.2+time*3)+cos(j*.19-time*2))*(j<290?2:4))
+  c.drawImage(boat,0,j,W,4,shift,j,W,4)
+ }
+ crew()
+ c.save();c.scale(1,.19)
+ for(let i=0;i<36;i++){
+  let u=(i*359+time*(10+i%4*5))%2200-260
+  glow(u,(152+27*sin(i*46+time*.29))/.19,140+80*sin(i*3),'#98cef132')
+ }
+ c.restore()
+ for(let p of rain){
+  let k=(time+p.offset)%1.76-.83
+  if(k<0){
+   let u=p.x-k*p.speed*.15,v=p.y+k*p.speed
+   line(u,v,u-4,v+p.speed*.025,'#86c2e676',1.7)
+  }else if(!(p.x<635&&p.x>125&&p.y>310&&p.y<530)){
+   c.globalAlpha=(1-k)*.48
+   ring(p.x,p.y,2+k*(12+p.y*.019),'#65c3e4',1.6)
+   if(k<.14)box(p.x,p.y-4,3,4,ice)
+   c.globalAlpha=1
+  }
+ }
+}
+function drawFish(u,v,angle,scale=1){
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74][fish]
+ for(let i=0;i<55;i++){
+  const f=i/42,tail=i>42
+  let center=Math.round(sin(swim.tail-f*4)*f*f*(2+swim.load*2))
+  let h=Math.round(tail?2+(i-42)*.56:1.6+height*7*Math.sin(PI*f)**.8*(1.28-.64*f))
+  if(i>50)h-=i-50
+  if(i>(fish===4?28:15)&&i<(fish===4?37:27))box(i,center-h-1-((fish===4?37:27)-i)*.4,1,6,'#536779')
+  box(i,center-h-1,1,h*2+3,'#021b28')
+  box(i,center-h,1,h*2+1,tail?'#475969':flank)
+  box(i,center-h,1,Math.ceil(h*.55),'#385669')
+  box(i,center-h,1,1,'#bce1dc')
+  if(!tail){
+   box(i,center+Math.floor(h*.48),1,Math.ceil(h*.52)+1,'#ffefd3')
+   if(i>7)box(i,center,1,2,stripe)
+   if(fish===0&&i===10)box(i,center-4,3,5,'#142b38')
+   if(fish===3&&i>9&&i%4===0)box(i,center-4,2,3,'#ffd273')
+   if(fish===4&&i>11&&i%4===2)box(i,center-3,2,2,'#f9e5a6')
+   if(i>10&&i%3===1)box(i,center-Math.floor(1+Math.abs(sin(i*2))*(h-2)),1,1,'#243747')
+  }
+ }
+ box(4,-3,3,3,gold);box(4,-3,2,2,'#051425');box(0,1,5,1,'#412939')
+ for(let i=0;i<8;i++)box(11+i,2+i*.6,1,4,'#ab744e')
+ c.restore()
+}
+function tackle(){
+ let fighting=state==='fight'||state==='net',casting=['title','ready','charge'].includes(state)
+ let run=fighting&&phase==='run', load=fighting?tension:state==='charge'?-power*.8:.1
+ let tx=617+load*46+rod*30,ty=205+rod*78+load*85+sin(time*2)*4
+ if(fighting){
+  tx+=swim.load*32+sin(time*62)*swim.kick*10
+  ty+=swim.vy*.065-swim.z*.23+swim.impact*20+sin(time*48)*swim.load*9
+ }
+ if(state==='flight')ty+=sin(age*6)*98
+ for(let pass=0;pass<2;pass++)for(let i=0;i<=190;i++){
+  let k=i/190,b=2*k*(1-k)
+  let u=(1-k)**2*gripX+b*(492-load*41)+k*k*tx,v=(1-k)**2*gripY+b*(167+rod*53)+k*k*ty
+  if(!pass)box(u-2,v-2,7,7,'#071522');else box(u,v,3,3,i%30<4?cream:'#e08836')
+ }
+ let a=casting?tx+6:x,d=casting?ty+96:y
+ if(state==='flight'){let k=age/.48;a=tx+(x-tx)*k;d=ty+(y-ty)*k-195*sin(k*PI)}
+ if(state==='wait')d+=sin(age*6)*5+(wait-age<.5?10*sin((wait-age)*12):0)
+ if(fighting){
+  for(let p of trail){c.globalAlpha=.65-(time-p.t)*.78;ring(p.x,p.y,10+(time-p.t)*(p.impact?198:79),ice,p.impact?6:3)}
+  c.globalAlpha=1
+  for(let i=0;i<42;i++){
+   let k=(time*1.8+i*.17)%1
+   let u=x+32-swim.vx*k*.38+Math.sin(i*72)*k*93+48*k
+   let v=y-swim.vy*k*.38+sin(i*42)*k*28-4*k
+   c.globalAlpha=(1-k)*clamp(1-swim.z/45)
+   box(u,v,8+9*k,3,ice)
+   box(u,v-55*k*(1-k)*(1+i%4),3,4,cream)
+  }
+  c.globalAlpha=1
+  const shakeHead=run&&fish===2?sin(time*43)*.24:0
+  d=y-21-swim.z+sin(swim.tail*.5)*5
+  if(swim.z>15){
+   c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
+  }
+  drawFish(a,d,swim.tilt+shakeHead,.75+fish*.055+weight/species[fish][1]*.06)
+ }
+ c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+a)/2,(ty+d)/2+(fighting?45*(1-clamp(tension*2))+sin(time*58)*swim.load*7:19),a,d)
+ c.strokeStyle=fighting&&tension>.86?red:cream;c.lineWidth=2;c.stroke()
+ if(!fighting&&state!=='lost'&&state!=='caught'){
+  box(a-4,d-15,8,17,red);box(a-7,d-6,14,9,cream)
+  if(state==='wait'||state==='bite')ring(a,y,18+age*12,ice)
+ }
+ for(let p of particles)box(p.x,p.y,4,6,cream)
+ if(casting&&state!=='title'){
+  glow(spotX,spotY,95,'#ffb94328')
+  ring(spotX,spotY,76,gold,3,.39);ring(spotX,spotY,48+sin(time*4)*9,cream,2,.39)
+  for(let i=0;i<5;i++)box(spotX+sin(i*53)*33,spotY+cos(i*12)*9-15*Math.abs(sin(time*3+i)),5,5,cream)
+  if(state==='charge'){
+   const u=820+power*730
+   ring(u,aim,20,ice,4,.6);line(u,aim-31,u,aim+31,ice);line(u-32,aim,u+32,aim,ice)
+  }
+ }
+}
+
+function gauge(value,colors){
+ box(509,878,654,33,'#00101c');box(512,881,648,27,cream);box(514,883,644,23,'#07212c')
+ for(let i=0;i<32;i++){
+  box(516+i*20,885,19,19,colors((i+.5)/32));box(516+i*20,885,19,7,'#ffffff39')
+ }
+ let u=516+clamp(value)*640
+ for(let i=0;i<12;i++)box(u-12+i,862+i,24-i*2,2,cream)
+ box(u-2,881,4,26,'#022435')
+}
+function hud(){
+ if(state==='title')return
+ const min=102+Math.floor(time/12)
+ for(let i=-16;i<=16;i++){
+  let width=Math.sqrt(256-i*i),cut=Math.abs(i+5)<16?8-Math.sqrt(256-(i+5)**2):width
+  box(47-width,49+i,Math.max(0,Math.min(width,cut)+width),1.5,cream)
+ }
+ label('0'+Math.floor(min/60)%10+':'+String(min%60).padStart(2,'0'),62,38,cream,142)
+ if(data.streak)label('STREAK '+data.streak,98,20,gold,115)
+ if(state==='ready'){
+  if(guided)label('GUIDED CATCH',799,26,gold)
+  label('AIM UP OR DOWN   /   HOLD TO CAST',868,26,ice)
+ }else if(state==='charge'){
+  label('RELEASE AT THE GOLD RING',835)
+  gauge(power,k=>Math.abs(820+730*k-spotX)<76?gold:'#72bdc6')
+ }else if(state==='wait')label('WAIT FOR THE BITE',853)
+ else if(state==='bite'){
+  label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
+  gauge(age/biteWindow(),k=>k<.3?gold:ice)
+ }else if(state==='fight'){
+  let hint=phase==='warn'?'RELEASE NOW':canCounter()?'MOVE '+(dir>0?'UP':'DOWN')+' TO COUNTER':phase==='run'&&!counter?'LET IT RUN':held?'REELING':'HOLD TO REEL'
+  if(canCounter()){
+   arrow()
+   label('MOVE THE MOUSE OR TAP THE ARROW KEY',843,22,cream)
+  }
+  if(phase==='warn')hint=(swim.final?'LAST PUSH':styles[fish].warning)+(held?'  /  RELEASE NOW':'  /  WAIT FOR ARROW')
+  if(fish===4&&phase==='run'&&!swim.reversed&&counter&&swim.elapsed>.33)hint='TURN COMING  /  RELEASE'
+  if(fish===4&&canCounter()&&swim.reversed)hint='TURN!  /  MOVE '+(dir>0?'UP':'DOWN')
+  if(tension>.91 && !canCounter())hint='RELEASE!'
+  if(tension<.18 && phase==='rest')hint='REEL NOW!'
+  label(hint,791,32,tension>.91?red:gold)
+  if(!canCounter())label('TENSION',847,24)
+  if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,1220)}
+  if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
+  gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
+ }else if(state==='net'){
+  label('CLICK IN GOLD TO LAND',830)
+  gauge(.5+.5*cos(age*netSpeed()),k=>Math.abs(k-.5)<.275?gold:'#457a89')
+ }
+ if(ttl>0)label(note,state==='lost'?832:714,32,ice)
+}
+let last=0,acc=0
+function frame(now){
+ let elapsed=Math.min(.1,(now-last)/1000);last=now
+ if(!panel.open){
+  acc+=elapsed
+  while(acc>=1/120){step(1/120);acc-=1/120}
+  c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
+  lakeView();tackle();c.restore();hud()
+ }
+ requestAnimationFrame(frame)
+}
+lake.src='lake.png';boat.src='boat.png'
+Promise.all([lake.decode(),boat.decode()]).then(()=>requestAnimationFrame(frame))

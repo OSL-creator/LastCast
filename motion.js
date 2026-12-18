@@ -1,0 +1,71 @@
+const boat=new Image()
+let gripX=405,gripY=378
+function crew(){
+ const bob=3.7*sin(time*1.65)+1.1*sin(time*3.3)
+ const roll=.013*sin(time*1.26)+.004*sin(time*2.74)
+ const light=.55+.21*sin(time*9)+.16*sin(time*17)+.08*cos(time*32)
+ c.save()
+ c.translate(379,465+bob);c.rotate(roll);c.translate(-379,-465)
+ // Hull and oar pivot together at the waterline.
+ c.save()
+ c.clip(new Path2D('M116 350H260L300 372H506V323H651V433L608 498L510 514L273 540L265 546H215V540H115Z'))
+ c.drawImage(boat,0,0,W,H)
+ c.restore()
+ c.save()
+ c.globalCompositeOperation='lighter'
+ c.globalAlpha=light
+ glow(564,391,123,'#ff8b234f');glow(564,392,34,'#ffac4588')
+ c.restore()
+ // Seated legs stay on the bench. The upper body pivots at the hip.
+ function layer(path){
+  c.save();c.clip(new Path2D(path));c.drawImage(lake,0,0,W,H);c.restore()
+ }
+ layer('M329 420L384 408L422 407L443 415L451 439L464 438L470 451L422 462L356 460L329 447Z')
+ c.save()
+ c.translate(358,439);c.rotate(-lean+.012*sin(time*2));c.translate(-358,-439+1.6*sin(time*2))
+ layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L381 378L416 370L431 379L430 401L391 403L389 419L352 449L332 448L307 432L305 405L323 374L308 363Z')
+ const m=c.getTransform()
+ gripX=m.a*405+m.c*378+m.e;gripY=m.b*405+m.d*378+m.f
+ // Crank pin drives a two-link sleeve and wrist.
+ const hx=413-11*cos(crank),hy=389+11*sin(crank)
+ const dx=hx-344,dy=hy-395,len=Math.hypot(dx,dy)
+ const bend=Math.sqrt(Math.max(0,38**2-len**2/4))
+ const ex=344+dx/2-dy*bend/len,ey=395+dy/2+dx*bend/len
+ c.lineCap='round'
+ line(416,388,hx,hy,'#171c24',6);line(416,388,hx,hy,'#dfcb94',2)
+ sleeve(344,395,ex,ey,14,12,true)
+ sleeve(ex,ey,hx-5,hy+2,12,8,false)
+ // Retain the shoulder seam and light from the original jacket.
+ layer('M328 387L349 380L357 387L345 391L340 399L338 412L325 410Z')
+ line(hx-6,hy+1,hx,hy,'#442218',14)
+ line(hx-5,hy+1,hx,hy-2,'#e68d52',11)
+ box(hx-4,hy-5,7,5,'#ffc290')
+ box(hx-2,hy-5,4,2,'#ffe3a6')
+ box(hx+1,hy,3,1,'#964927')
+ c.restore();c.restore()
+ c.save();c.globalAlpha=light*.4;c.translate(565,551);c.scale(.47,1)
+ glow(0,0,91,'#ffa72d60');c.restore()
+}
+function arrow(){
+ const up=dir>0
+ c.save();c.translate(836,(up?288:587)+sin(time*8)*7);if(!up)c.rotate(PI)
+ const path=new Path2D('M0 -53L56 0H21V46H-21V0H-56Z')
+ c.lineWidth=9;c.strokeStyle='#061828';c.stroke(path);c.fillStyle=gold;c.fill(path);c.restore()
+}
+function sleeve(ax,ay,bx,by,r1,r2,upper){
+ c.save();c.translate(ax,ay);c.rotate(Math.atan2(by-ay,bx-ax))
+ const length=Math.hypot(bx-ax,by-ay)
+ // Tapered bands of coat fabric with creases at the elbow and cuff.
+ for(let i=-4;i<=length+2;i++){
+  let k=clamp(i/length),r=Math.round(r1+(r2-r1)*k+sin(i*.61)*.85)
+  const fold=upper?Math.abs(i-length+6):Math.abs(i-6)
+  box(i,-r,1,r*2,'#522f12')
+  box(i,2-r,1,2*r-5,'#a25909')
+  box(i,2-r,1,2*r-9,fold<2?'#ad610a':'#d18412')
+  box(i,3-r,1,4,fold<2?'#d18b12':'#eea825')
+  if(i%8<6)box(i,2-r,1,2,'#ffcb51')
+  if(fold<4)box(i,3+fold,1,4,'#753a0a')
+  if(!upper&&k>.84)box(i,-r,1,r*2,k>.94?'#573110':'#ac630b')
+ }
+ c.restore()
+}

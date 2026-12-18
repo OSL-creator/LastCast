@@ -2,7 +2,7 @@
 // Weather, the lantern, wildlife on the shore and the lake's quieter secrets.
 // Everything here uses fx() so it never changes the gameplay random sequence.
 const sky={severe:false,surge:0,surgeGoal:0,surgeClock:0,surges:0,shove:0,rough:0,rain:.35,target:.35,next:35,gust:0,gustGoal:0,gustT:2,night:0,warned:false,
- flash:0,boltX:0,bolt:12,thunder:0,lamp:1,out:0,nextOut:170,frog:6,loon:45,mix:0}
+ flash:0,boltX:0,bolt:12,sheet:3,far:0,restrike:0,path:[],branch:[],thunder:0,lamp:1,out:0,nextOut:170,frog:6,loon:45,mix:0}
 let lanternReady=false,moonStreak=0,thermos=0,anglerClicks=[]
 let toriiStreak=0,bell=0,netClicks=[],frogHop=-1,cabinsOff=[false,false],dawnSeen=false
 const MOON_X=1300,TORII_X=1146
@@ -22,26 +22,26 @@ function fogStep(dt){
 }
 // Mist over the hills and treeline: three drifting, breathing bands plus wisps
 // that climb the slopes. Wind speeds the drift; a downpour tears it thin.
-const hillBands=[{y:52,h:24,speed:6,base:.15,gap:95,r:95},{y:104,h:28,speed:11,base:.2,gap:85,r:82},{y:150,h:20,speed:17,base:.23,gap:72,r:70}]
+const hillBands=[{y:52,h:24,speed:1.2,base:.15,gap:95,r:95},{y:104,h:28,speed:2,base:.2,gap:85,r:82},{y:150,h:20,speed:3,base:.23,gap:72,r:70}]
 const hillWisps=[]
 function hillDensity(){return clamp(.5+.5*(1-sky.rain))*(1-sky.surge*.55)*(1-dawn()*.4)}
 function hillStep(dt){
- while(hillWisps.length<14)hillWisps.push({x:fx()*1800-100,y:150+fx()*25,r:40,age:fx()*16,life:12+fx()*8,rise:3+fx()*4})
+ while(hillWisps.length<14)hillWisps.push({x:fx()*1800-100,y:150+fx()*25,r:40,age:fx()*30,life:24+fx()*16,rise:1+fx()*1.2})
  for(const w of hillWisps){
-  w.age+=dt;w.y-=w.rise*dt;w.r+=dt*3;w.x+=dt*(8+sky.gust*40)
-  if(w.age>w.life||w.x>1800)Object.assign(w,{x:fx()*1700-150,y:150+fx()*25,r:36+fx()*10,age:0,life:12+fx()*8,rise:3+fx()*4})
+  w.age+=dt;w.y-=w.rise*dt;w.r+=dt;w.x+=dt*(1.5+sky.gust*6)
+  if(w.age>w.life||w.x>1800)Object.assign(w,{x:fx()*1700-150,y:150+fx()*25,r:36+fx()*10,age:0,life:24+fx()*16,rise:1+fx()*1.2})
  }
 }
 function hillFog(){
- const d=hillDensity(),wind=1+sky.gust*3,span=W+400
+ const d=hillDensity(),wind=1+sky.gust*.8,span=W+400
  if(d<=.02)return
  c.save()
  hillBands.forEach((b,li)=>{
   for(let i=0;i*b.gap<span;i++){
    const u=(i*b.gap+time*b.speed*wind)%span-200
-   const breathe=(.35+.65*(.5+.5*sin(u*.008+time*.21+li*2)))*(.7+.3*sin(time*.37+i*1.7))
+   const breathe=(.35+.65*(.5+.5*sin(u*.006+time*.05+li*2)))*(.8+.2*sin(time*.09+i*1.7))
    c.globalAlpha=b.base*d*breathe
-   c.save();c.translate(u,b.y+sin(time*.3+i)*b.h*.25);c.scale(1,.32);glow(0,0,b.r,'#c6d8e2');c.restore()
+   c.save();c.translate(u,b.y+sin(time*.07+i)*b.h*.12);c.scale(1,.32);glow(0,0,b.r,'#c6d8e2');c.restore()
   }
  })
  for(const w of hillWisps){
@@ -98,12 +98,12 @@ function downpour(){
  const s=sky.surge
  c.save()
  const g=c.createLinearGradient(0,0,0,300)
- g.addColorStop(0,'rgba(120,145,160,'+.5*s+')');g.addColorStop(1,'rgba(120,145,160,0)')
+ g.addColorStop(0,'rgba(120,145,160,'+.7*s+')');g.addColorStop(1,'rgba(120,145,160,0)')
  c.fillStyle=g;c.fillRect(-30,-30,W+60,330)
  c.fillStyle='#a8c3d4'
- for(let k=0;k<5;k++){
-  const u=(time*(240+k*30)+k*530)%2600-500
-  c.globalAlpha=.055*s*(.6+.4*Math.sin(time*.7+k))
+ for(let k=0;k<7;k++){
+  const u=(time*(240+k*30)+k*380)%2600-500
+  c.globalAlpha=.1*s*(.6+.4*Math.sin(time*.7+k))
   c.beginPath();c.moveTo(u,0);c.lineTo(u+170,0);c.lineTo(u+170-260,H);c.lineTo(u-260,H);c.fill()
  }
  c.restore()
@@ -121,6 +121,13 @@ function cabinDark(i){
   if(m>=b.at-.4&&m<b.at)return Math.sin(time*23+i)*Math.sin(time*7)>.1
  }
  return false
+}
+function boltPath(){
+ let u=sky.boltX,v=0;const end=125+fx()*55,pts=[[u,v]]
+ while(v<end){u+=(fx()-.5)*44;v+=12+fx()*10;pts.push([u,v])}
+ const at=pts[Math.floor(pts.length/3)],side=fx()<.5?-1:1,branch=[[...at]]
+ for(let i=0;i<4+fx()*3;i++){const [bu,bv]=branch[branch.length-1];branch.push([bu+side*(8+fx()*16),bv+8+fx()*9])}
+ sky.path=pts;sky.branch=branch
 }
 function calm(){return state==='ready'||state==='wait'}
 function skyStep(dt){
@@ -147,13 +154,20 @@ function skyStep(dt){
  // A hooked Stormcaller brings the lightning with it.
  // A hooked Stormcaller or sturgeon draws the lightning with it.
  const caller=(boss===8||fish===STURGEON)&&state==='fight'
- if(sky.rain>.7||caller){
+ if(sky.rain>.6||caller){
   if((sky.bolt-=dt)<=0){
-   sky.flash=1;sky.boltX=200+fx()*1300;sky.thunder=caller?1.2:1+fx()*2.2
-   sky.bolt=caller?5+fx()*3:sky.severe?3+fx()*4:p>.85?5+fx()*8:14+fx()*16
+   sky.flash=1;sky.boltX=200+fx()*1300;sky.thunder=caller?1.2:.6+fx()*2;boltPath()
+   // Most strikes flicker a second time.
+   sky.restrike=fx()<.6?.1+fx()*.15:0
+   sky.bolt=caller?5+fx()*3:sky.severe?(sky.surge>.5?1.2+fx()*2.3:2+fx()*3):p>.85?3+fx()*5:6+fx()*8
    if(caller)say('LIGHTNING  /  THUNDER IN A MOMENT',.8)
   }
- }else sky.bolt=Math.max(sky.bolt,4)
+  // Distant sheet lightning flickers between strikes, with a far, soft rumble.
+  // Not while a Stormcaller or sturgeon is on: only real strikes warn of a jolt.
+  if(!caller&&(sky.sheet-=dt)<=0){sky.sheet=(sky.severe?1.5:3)+fx()*4;sky.flash=Math.max(sky.flash,.3+fx()*.2);sky.far=1.5+fx()*2.5}
+ }else{sky.bolt=Math.max(sky.bolt,4);sky.sheet=Math.max(sky.sheet,3)}
+ if(sky.restrike>0&&(sky.restrike-=dt)<=0)sky.flash=Math.max(sky.flash,.85)
+ if(sky.far>0&&(sky.far-=dt)<=0)rumble(.16,false)
  sky.flash*=Math.exp(-dt*5)
  if(sky.thunder>0&&(sky.thunder-=dt)<=0){
   rumble()
@@ -175,16 +189,23 @@ function skyStep(dt){
 function mixAmbience(){
  if(!ac||!ambience.length)return
  const t=ac.currentTime,[rainLow,rainHigh,wind]=ambience
- if(rainLow)rainLow.gain.setTargetAtTime(.015+.1*sky.rain+(sky.severe?.05:0)+.09*sky.surge,t,.6)
- if(rainHigh)rainHigh.gain.setTargetAtTime(.003+.022*sky.rain+.03*sky.surge,t,.6)
+ if(rainLow)rainLow.gain.setTargetAtTime(.015+.1*sky.rain+(sky.severe?.06:0)+.15*sky.surge,t,.6)
+ if(rainHigh)rainHigh.gain.setTargetAtTime(.003+.025*sky.rain+.05*sky.surge,t,.6)
  if(wind)wind.gain.setTargetAtTime(.006+.09*sky.gust,t,.8)
 }
-function rumble(){
+// Thunder: a low roll plus a deeper second roll. Close strikes open with a crack.
+function rumble(vol=.55,near=true){
  if(!ac)return
- const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime
- s.buffer=noise;s.playbackRate.value=.45;f.type='lowpass';f.frequency.value=150
- g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.42,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+3.4)
- s.connect(f).connect(g).connect(bus);s.start(t);s.stop(t+3.5)
+ const t=ac.currentTime
+ const layer=(rate,type,hz,v,start,len,attack)=>{
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain()
+  s.buffer=noise;s.loop=true;s.playbackRate.value=rate;f.type=type;f.frequency.value=hz
+  g.gain.setValueAtTime(.001,t+start);g.gain.linearRampToValueAtTime(v,t+start+attack);g.gain.exponentialRampToValueAtTime(.001,t+start+len)
+  s.connect(f).connect(g).connect(bus);s.start(t+start);s.stop(t+start+len+.05)
+ }
+ layer(.45,'lowpass',near?160:110,vol,0,near?3.8:3,.22)
+ layer(.3,'lowpass',90,vol*.7,.5,near?4.6:3.4,.4)
+ if(near)layer(1,'bandpass',900,vol*.45,0,.35,.01)
 }
 // A tremolo sine that rises and falls like a loon across open water.
 function loonCall(vol=.06,delay=0){
@@ -346,12 +367,13 @@ function skyDraw(){
  }
  c.save();c.globalAlpha=dark;box(-30,-30,W+60,H+60,'#000a14');c.restore()
  if(sky.flash>.03){
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=sky.flash*.32
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=sky.flash*.4
   box(-30,-30,W+60,H+60,'#9cc4ff')
   if(sky.flash>.55){
-   c.globalAlpha=sky.flash
-   let u=sky.boltX,v=0
-   while(v<120){const nu=u+(fx()-.5)*40,nv=v+14+fx()*10;line(u,v,nu,nv,'#eaf4ff',2);u=nu;v=nv}
+   // The bolt keeps its shape for its whole flash, with a soft glow and a branch.
+   const path=(pts,w,color)=>{c.beginPath();pts.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+   c.globalAlpha=sky.flash*.35;path(sky.path,7,'#9cc4ff')
+   c.globalAlpha=sky.flash;path(sky.path,2.2,'#eaf4ff');path(sky.branch,1.3,'#d6e8ff')
   }
   c.restore()
  }

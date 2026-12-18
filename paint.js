@@ -35,21 +35,31 @@ function lakeView(){
  }
  c.restore()
  // A severe storm doubles the rain and drives it sideways.
- // Surges inside a severe storm push it to three times, with longer streaks.
- const drops=Math.round(rain.length*clamp(sky.rain*1.1)*(sky.severe?2+sky.surge:1)),slant=4+sky.gust*18+sky.surge*22,streak=1+sky.surge*1.3
+ // Rain thickens as a storm picks up: up to 2.5 times in a heavy storm, and
+ // from 2.5 to 6 times in a severe one at the peak of a downpour.
+ const heavy=sky.severe?2.5+3.5*sky.surge:1+1.5*clamp((sky.rain-.65)/.35)
+ const drops=Math.round(rain.length*clamp(sky.rain*1.1)*heavy),slant=4+sky.gust*18+sky.surge*26,streak=1+sky.surge*1.6
+ const falling=new Path2D(),near=new Path2D()
+ let rings=0
  for(let i=0;i<drops;i++){
-  const n=Math.floor(i/rain.length),q=rain[i%rain.length],p=n?{x:q.x+37*n,y:q.y,offset:q.offset+.9*n,speed:q.speed}:q
+  const n=Math.floor(i/rain.length),q=rain[i%rain.length]
+  const p=n?{x:(q.x+60+397*n)%1800-60,y:185+(q.y-185+173*n)%760,offset:q.offset+.61*n,speed:q.speed}:q
   let k=(time+p.offset)%1.76-.83
   if(k<0){
    let u=p.x-k*p.speed*(.15+sky.gust*.3),v=p.y+k*p.speed
-   line(u,v,u-slant,v+p.speed*.025*streak,'#86c2e676',1.7)
-  }else if(!(p.x<635&&p.x>125&&p.y>310&&p.y<530)){
+   // In a downpour every fifth drop is a heavier streak close to the eye.
+   const big=sky.surge>.2&&i%5===0,path=big?near:falling,len=big?1.6:1
+   path.moveTo(u,v);path.lineTo(u-slant*len,v+p.speed*.025*streak*len)
+  }else if(rings<900&&!(p.x<635&&p.x>125&&p.y>310&&p.y<530)){
+   rings++
    c.globalAlpha=(1-k)*.48
    ring(p.x,p.y,2+k*(12+p.y*.019),'#65c3e4',1.6)
    if(k<.14)box(p.x,p.y-4,3,4,ice)
    c.globalAlpha=1
   }
  }
+ c.strokeStyle='#86c2e676';c.lineWidth=1.7;c.stroke(falling)
+ if(sky.surge>.2){c.save();c.globalAlpha=Math.min(1,sky.surge*1.2);c.strokeStyle='#a9d6f099';c.lineWidth=2.6;c.stroke(near);c.restore()}
 }
 function drawFish(u,v,angle,scale=1){
  c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45][fish],scale*3)

@@ -47,6 +47,8 @@ Two fish answer tactics rather than a retrieve. After 3:00, a lure worked throug
 
 The tackle shop sells a **chum bucket** (30 coins, three scoops). Press C, or click the bucket under the clock, to scatter a scoop on the gold cast spot, or at the lure once it is out. For a minute, fish near the cloud follow the lure 1.6 times as fast, and that stacks with a rise.
 
+Cast tight to the far shore, in the top band of the lake, and a **smallmouth bass** may take it. It jumps twice a run: let go while it is in the air (bow to the jump) or it throws the hook. On dry nights a steady retrieve sometimes turns up a **yellow perch**. Perch travel in schools: land one, then cast back to the same water within forty seconds and the school follows fast. Each perch in a row from the same school pays a bonus.
+
 ## Read the fish
 
 - Bluegill dart in quick, short bursts.
@@ -76,7 +78,7 @@ The cabin lights on the shore go out at set times of night: the left cabin aroun
 
 Leave the controls alone for five minutes while you wait and the angler dozes off. Any input wakes them, and that first input does nothing else.
 
-Fish stay under the surface as dark shapes until they leap. Fog rises off the water and drifts through the hills and trees on calm nights, and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. The weather and the lantern never change how fish bite or fight.
+Fish stay under the surface as dark shapes until they leap. Fog rises off the water and drifts through the hills and trees on calm nights, and thins in wind and rain. Gusts sometimes blow the lantern out. It relights after a while, or press L. Press L, or click the lit lantern between casts, to put it out yourself; it stays dark until you relight it. The weather and the lantern change which rare fish come out, but never how a fish fights.
 
 Spend spare coins on lure paints and lantern glass in the tackle shop. They change the look only. The lake has a few secrets too.
 
@@ -100,6 +102,7 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `sky.js` runs the weather, lightning, the lantern, wildlife sounds and the lake's secrets. It uses its own random sequence so the atmosphere never shifts gameplay randomness.
 - `life.js` adds life on the lake: rising fish, wildlife and a few more secrets. Like `sky.js` it uses only the atmosphere random sequence.
 - `tactics.js` holds the gar's double strike, the bowfin's air gulps and chum.
+- `critters.js` animates the shore wildlife, moths and the angler's breath, and handles the lantern switch.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 

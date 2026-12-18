@@ -9,7 +9,7 @@ function castLure(){
  lure={speed:0,dx:0,dy:0,rest:0,wind:0,lastTap:-10,taps:0,jerk:-10,
        bursts:0,lastBurst:-10,turn:0,track:[],wake:[],nextWake:0,nextClick:0,
        target:-1,interest:0,following:false,lifts:0,lastLift:-10,
-       sweeps:0,lastSweep:-10,sweepDir:0,pivot:aim,extreme:aim}
+       sweeps:0,lastSweep:-10,sweepDir:0,pivot:aim,extreme:aim,castY:y}
  casts++
  castSecrets()
 }
@@ -88,7 +88,7 @@ function workLure(dt){
   else if(held&&speed<2&&l.wind>.24)target=speed
   else if(l.rest>.75)target=3
   if(target!==l.target){l.target=target;l.interest=0}
-  if(target>=0)l.interest+=dt*(accurate?1.24:1)*riseBoost()*chumBoost()/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
+  if(target>=0)l.interest+=dt*(accurate?1.24:1)*riseBoost()*chumBoost()*schoolBoost()/[1.55,1.48,.78,3.4,.67,1.6,1.2,.9,1,1][target]
   if(l.interest>=.72){l.following=true;tone(280,430,.13)}
  }
  if(!l.following)return
@@ -104,6 +104,13 @@ function workLure(dt){
  // Tactics: a lure worked through a rise after 3:00 can draw a gar; a paused lure on a dry night, a bowfin.
  if(fish<REGULAR&&l.onRise&&clockMin()>=180&&fx()<.35)fish=GAR
  else if(fish===3&&sky.rain<.3&&fx()<.3)fish=BOWFIN
+ // Smallmouth near the far rocks; perch on a steady retrieve on dry nights, and nearly always from a school.
+ if(fish<REGULAR&&nearRocks()&&fx()<.35)fish=SMALLMOUTH
+ else if(fish<REGULAR&&inSchool()&&fx()<.75)fish=PERCH
+ else if(fish===1&&sky.rain<.3&&fx()<.2)fish=PERCH
+ // Any bite at 4:44 with the lantern dark is the ghost koi.
+ if(koiTime()&&fish!==LANTERN)fish=KOI
+ noteBite()
  // Legends only appear once the angler has some experience.
  boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false

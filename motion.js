@@ -52,7 +52,7 @@ function crew(){
  box(hx-2,hy-5,4,2,'#ffe3a6')
  box(hx+1,hy,3,1,'#964927')
  c.restore()
- dozeDraw()
+ dozeDraw();mothDraw();breathDraw()
  c.restore()
  // The lantern's painted reflection on the water takes the same colour.
  tintLamp(glass,566,585,.55,1.5,84)

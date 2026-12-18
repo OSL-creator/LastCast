@@ -29,7 +29,7 @@ function lakeView(){
  hillFog()
  fogDraw()
  lifeNear()
- chumDraw()
+ chumDraw();schoolDraw()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -65,8 +65,8 @@ function lakeView(){
  if(sky.surge>.2){c.save();c.globalAlpha=Math.min(1,sky.surge*1.2);c.strokeStyle='#a9d6f099';c.lineWidth=2.6;c.stroke(near);c.restore()}
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45,1.5,1.05][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34,.42,.9][fish]
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45,1.5,1.05,1,.95,.7][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34,.42,.9,1.05,1.1,1.15][fish]
  if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
@@ -144,6 +144,8 @@ function tackle(){
   drawFish(a+sin(time*6)*2.5*sub,d,(swim.tilt+shakeHead)*(1-sub*.6),size)
   c.filter='none';c.globalAlpha=1
   if(sub>.05)underwater(a,d,size,sub)
+  // The ghost koi glows pale through the water.
+  if(fish===KOI){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55+.2*sin(time*2.3);glow(a+30,d+6,80*size,'#cfefff88');glow(a+30,d+6,30*size,'#ffffffaa');c.restore()}
  }
  c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+a)/2,(ty+d)/2+(fighting?45*(1-clamp(tension*2))+sin(time*58)*swim.load*7:19),a,d)
  c.strokeStyle=fighting&&tension>.86?red:cream;c.lineWidth=2;c.stroke()
@@ -211,6 +213,7 @@ function hud(){
   if(fish===CRAPPIE&&tension>.8)hint='PAPER MOUTH  /  EASE OFF'
   if(swim.still>0)hint='IT WENT STILL  /  STOP REELING'
   if(swim.gulp>0)hint='IT GULPS AIR  /  REEL NOW!'
+  if(fish===SMALLMOUTH&&swim.z>20)hint='IT JUMPS  /  BOW  /  LET GO'
   if(fish===EEL){
    hint=swim.twist>.7?'LINE TWISTING  /  LET IT UNWIND':hint
    c.fillStyle='#0008';c.fillRect(640,58,300,10)

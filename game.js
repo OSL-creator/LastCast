@@ -22,8 +22,13 @@ const species=[
  ['American eel',4,1.6,2,.6,'#5e6a4a','#c9c39a'],
  // Hidden. Each answers a tactic: casting to rises late at night, or a paused lure on dry nights.
  ['Longnose gar',9,1.5,2.2,.6,'#8a8f6a','#3f4630'],
- ['Bowfin',7,1.4,2.3,.62,'#5d6b4a','#2c3522']]
-const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14
+ ['Bowfin',7,1.4,2.3,.62,'#5d6b4a','#2c3522'],
+ // Hidden. Rises at 4:44 for anglers who sit in the dark.
+ ['Ghost koi',6,1.2,2,.55,'#eef3f4','#ff8a5c'],
+ // Hidden. Found by tactics: cast to the far rocks, or follow a school.
+ ['Smallmouth bass',4,1.2,2.4,.55,'#8a7442','#3e3420'],
+ ['Yellow perch',1.5,.8,2.2,.5,'#c9b24a','#2f3a1e']]
+const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14, KOI=15, SMALLMOUTH=16, PERCH=17
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
@@ -207,6 +212,7 @@ function fight(dt){
  let extra=0
  if(fish===5)extra=pumpCatfish(dt,running)
  if(boss===2)extra+=weedSnag(dt)
+ if(fish===SMALLMOUTH&&bowToJump(dt))return lose('THREW THE HOOK','BOW TO THE JUMP  /  LET GO WHILE IT LEAPS')
  if(fish===BURBOT)burbotStill(dt)
  if(fish===BOWFIN)bowfinStep(dt)
  // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
@@ -380,7 +386,9 @@ function land(){
  }
  if(fish===LANTERN)egg('lantern')
  if(fish===STURGEON)egg('sturgeon')
- if(fish>=CRAPPIE)egg('blackout')
+ if(fish>=CRAPPIE&&fish<=EEL)egg('blackout')
+ if(fish===KOI)egg('koi')
+ coins+=perchSchool(extras)
  data.coins+=coins
  save()
  let news=''
@@ -407,7 +415,10 @@ function book(){
   [BURBOT,'☾','Bites while the right cabin is dark, around 3:15. Plays dead: stop reeling when it goes still.'],
   [EEL,'☾','Bites when both cabins go dark, around 4:00. Twists the line: let it unwind.'],
   [GAR,'◎','Takes a lure worked through a rise after 3:00. Bony mouth: strike twice, fast.'],
-  [BOWFIN,'◎','Takes a paused lure on dry nights. Reel hard while it gulps air.']].forEach(([i,mark,text])=>{
+  [BOWFIN,'◎','Takes a paused lure on dry nights. Reel hard while it gulps air.'],
+  [KOI,'✦','Rose at 4:44 while the lantern was dark. Nobody believes you.'],
+  [SMALLMOUTH,'◎','Holds tight to the far rocks. Let go while it leaps: bow to the jump.'],
+  [PERCH,'◎','Travels in schools. Cast back to the same water quickly for more. Best school: '+(data.school||1)+'.']].forEach(([i,mark,text])=>{
   const r=data.records[species[i][0]]
   if(r)rows.push('<div class="row"><div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
  })
@@ -417,7 +428,7 @@ function book(){
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
  modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+
-  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out.</i></p>',[['Back',closePanel]])
+  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out. Some swear something pale rises at 4:44 for anglers who sit in the dark.</i></p>',[['Back',closePanel]])
 }
 function shop(){
  const gear=['Braided line','Swift reel','Wide hook'].map((name,i)=>{
@@ -500,7 +511,7 @@ window.onkeydown=e=>{
  typed=(typed+e.key.toLowerCase()).slice(-4)
  if(typed==='loon'){callLoon();typed=''}
  if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}
- let fn={Escape:pause,j:book,t:shop,m:mute,l:relight,c:tossChum,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
+ let fn={Escape:pause,j:book,t:shop,m:mute,l:lampKey,c:tossChum,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
  if(fn){e.preventDefault();fn()}
 }
 window.onkeyup=e=>{if(e.key===' ')release()}

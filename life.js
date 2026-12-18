@@ -14,7 +14,7 @@ const bottleNotes=[
  ['The last note, signed R.','To whoever finds the last of these: the fish were never the point. The quiet is. Stay till dawn.']]
 
 function lifeStep(dt){
- chumStep(dt)
+ chumStep(dt);critterStep(dt);schoolStep(dt)
  for(const r of rises)r.t+=dt
  while(rises.length&&rises[0].t>6)rises.shift()
  if(star&&(star.t+=dt)>1.6)star=null
@@ -75,6 +75,7 @@ function lifeClick(u,v){
   say('\u2026THERE WAS NO ONE THERE',2.4)
   return true
  }
+ if(critterClick(u,v))return true
  if(bottle&&Math.abs(u-bottle.x)<32&&Math.abs(v-bottle.y)<24){
   bottle=null;openBottle();return true
  }
@@ -130,6 +131,7 @@ function lifeFar(){
 }
 // Things on the water: rise rings and the drifting bottle.
 function lifeNear(){
+ heronDraw();owlDraw()
  c.save()
  if(bats){
   const k=bats.t/11

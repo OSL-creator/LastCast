@@ -16,7 +16,10 @@ const styles=[
  {speed:230,turn:2.5,leap:0,resist:.32,warning:'BURBOT DIVE'},
  {speed:260,turn:5,leap:0,resist:.3,warning:'EEL ROLL'},
  {speed:300,turn:3.5,leap:0,resist:.3,warning:'GAR THRASH'},
- {speed:250,turn:3,leap:0,resist:.34,warning:'BOWFIN SURGE'}
+ {speed:250,turn:3,leap:0,resist:.34,warning:'BOWFIN SURGE'},
+ {speed:210,turn:2.5,leap:0,resist:.26,warning:'PALE RUN'},
+ {speed:520,turn:14,leap:760,resist:.28,warning:'BRONZE LEAP'},
+ {speed:300,turn:12,leap:0,resist:.22,warning:'DART'}
 ]
 let swim
 function newFish(){
@@ -52,6 +55,8 @@ function advanceFish(dt){
   }
   // Ghostgill leaps a second time in every run.
   if(boss===0&&!s.second&&t>.75&&s.z===0){s.second=true;s.vz=style.leap*.8;splash(20)}
+  // Smallmouth jump twice in a run.
+  if(fish===SMALLMOUTH&&!s.second&&t>.7&&s.z===0){s.second=true;s.vz=style.leap*.85;splash(18)}
   switch(fish){
    case 0:
     turn=Math.cos(t*17)
@@ -120,6 +125,21 @@ function advanceFish(dt){
     // Gar: a fast, straight slash near the surface.
     turn=.4+.2*Math.sin(t*3)
     effort=1+.25*Math.sin(t*6)
+    break
+   case 16:
+    // Smallmouth: hard, twisting runs.
+    turn=t<.4?1:Math.cos(t*9)
+    effort=1.05+.3*Math.sin(t*7)
+    break
+   case 17:
+    // Perch: quick little darts.
+    turn=Math.sin(t*12)
+    effort=.7+.2*Math.abs(Math.sin(t*10))
+    break
+   case 15:
+    // Ghost koi: a slow, drifting glide.
+    turn=.7+.3*Math.sin(t*1.1)
+    effort=.9+.1*Math.sin(t*2)
     break
    case 14:
     // Bowfin: a stubborn, twisting bulldog run.

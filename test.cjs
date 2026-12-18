@@ -177,9 +177,12 @@ const v5=await p.evaluate(()=>{
   for(let k=0;k<3;k++){press();advance(.5);release();advance(.4)}
   until(()=>state!=='wait',4)
  }
+ // No legend (Glasseye taps twice) and no junk catch for these two checks.
+ const pickLegend0=pickLegend;pickLegend=()=>-1;casts=0
  lifts();check(state==='tap'&&fish===6,'walleye tap '+state+' '+fish)
  press();check(state==='lost'&&note.includes('SPOOKED'),'striking the tap spooks')
- lifts();until(()=>state!=='tap',2);check(state==='bite'&&fish===6,'walleye second pull')
+ casts=0;lifts();until(()=>state!=='tap',2);check(state==='bite'&&fish===6,'walleye second pull '+state+' '+fish+' '+boss)
+ pickLegend=pickLegend0
  // Muskellunge: wide rod sweeps while winding on fast.
  data.trophies={Bluegill:[1,1,1],'Rainbow trout':[1,1,1],'Largemouth bass':[1,1,0]}
  check(unlocked(7)&&trophyCount()===8,'musky unlock at 8 trophies')
@@ -358,6 +361,45 @@ const v5=await p.evaluate(()=>{
   check(chumCloud&&chumCloud.x===spotX&&data.chum===2,'chum on the cast spot')
   cast();chumCloud={x,y,t:0};check(chumBoost()===1.6,'chum boost');chumCloud.x+=400;check(chumBoost()===1,'far from chum')
   for(let i=0;i<61*10;i++)chumStep(.1);check(!chumCloud,'chum fades');reset()}
+ // The heron flies in, fishes and leaves; clicked, it takes off. The owl's eyes can be clicked away.
+ {life.off=false;sky.rain=.1;heron.state='gone';heron.next=0;owl.t=-1;owl.next=0;let strikes=0,stood=false
+  for(let i=0;i<60*20;i++){lifeStep(.05);if(heron.state==='stand'){stood=true;if(heron.strike>=0)strikes++}}
+  check(stood&&strikes>0&&owl.next>0,'heron fishes '+strikes)
+  heron.state='stand';heron.t=0;heron.stay=99;const [hx,hy]=heronPos()
+  check(lifeClick(hx,hy-20)&&heron.state==='out'&&data.eggs.includes('heron'),'heron takes off')
+  owl.t=5;check(lifeClick(OWL_X,OWL_Y)&&owl.t<0&&data.eggs.includes('owl'),'owl clicked')
+  life.off=true;sky.rain=.35;heron.state='gone';owl.t=-1}
+ // L puts the lantern out until relit; clicking a lit lantern does the same.
+ {sky.out=0;sky.lamp=1;window.onkeydown({key:'l',repeat:false,preventDefault(){}})
+  check(sky.out>1000,'lantern snuffed');for(let i=0;i<60*10;i++)skyStep(.1);check(sky.out>0&&sky.lamp<.05,'stays out')
+  window.onkeydown({key:'l',repeat:false,preventDefault(){}});check(sky.out===0,'relit by key')
+  reset();check(lifeClick(560,380)&&sky.out>1000,'lantern clicked out');relight();sky.lamp=1}
+ // The ghost koi takes any bite at 4:44 with the lantern dark, and only then.
+ {const t0=time,dark=new Set(),lit=new Set()
+  for(let k=0;k<6;k++){if(panel.open)closePanel();time=(284.5-102)*12;sky.out=1e9;sky.lamp=0;cast();press();until(()=>state!=='wait',5);release();if(state==='bite')dark.add(fish)}
+  for(let k=0;k<6;k++){if(panel.open)closePanel();time=(284.5-102)*12;sky.out=0;sky.lamp=1;cast();press();until(()=>state!=='wait',5);release();if(state==='bite')lit.add(fish)}
+  check(dark.has(KOI)&&dark.size===1&&!lit.has(KOI),'koi in the dark '+[...dark]+' / '+[...lit]);time=t0;reset()}
+ check(fightTo(KOI,-1,normal)==='net','koi fight '+state+' '+note);log.push(['Ghost koi',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught'&&data.eggs.includes('koi'),'land koi');closePanel()
+ // Smallmouth: cast to the far rocks; let go while it leaps.
+ {const rocks=new Set(),open=new Set()
+  const castAt=(v)=>{reset();x=1400;y=v;accurate=false;castLure()}
+  for(let k=0;k<30;k++){if(panel.open)closePanel();castAt(270);until(()=>state!=='wait',6);if(state==='bite')rocks.add(fish)}
+  for(let k=0;k<20;k++){if(panel.open)closePanel();castAt(460);until(()=>state!=='wait',6);if(state==='bite')open.add(fish)}
+  check(rocks.has(SMALLMOUTH)&&!open.has(SMALLMOUTH),'smallmouth by the rocks '+[...rocks]+' / '+[...open]);reset()}
+ check(fightTo(SMALLMOUTH,-1,()=>{normal();if(swim.z>15)held=false})==='net'&&swim.bowed>0,'smallmouth bowed '+state+' '+note)
+ log.push(['Smallmouth bass',fightTime.toFixed(1),counters])
+ until(()=>inGold(netPosition()),3);press();check(state==='caught','land smallmouth');closePanel()
+ check(fightTo(SMALLMOUTH,-1,()=>{held=phase!=='warn'})==='lost'&&note.includes('THREW'),'smallmouth throws a tight hook '+note)
+ if(panel.open)closePanel()
+ // Perch: land one, then cast back to the same water for the school.
+ {school=null;reset();x=1200;y=480;noteBite()
+  check(fightTo(PERCH,-1,normal)==='net','perch fight '+state+' '+note);log.push(['Yellow perch',fightTime.toFixed(1),counters])
+  until(()=>inGold(netPosition()),3);press();check(state==='caught'&&school&&school.n===1,'school found');closePanel()
+  const got=[];for(let k=0;k<8&&got.filter(f=>f===PERCH).length<2;k++){reset();x=school.x+20;y=school.y;accurate=false;castLure();press();until(()=>state!=='wait',6);release();got.push(state==='bite'?fish:-1);if(state==='bite'&&fish===PERCH){fightTo(PERCH,-1,normal);until(()=>inGold(netPosition()),3);press();closePanel()}else reset();if(!school)break}
+  check(got.filter(f=>f===PERCH).length>=2&&(data.school||0)>=2,'school bites '+got+' best '+data.school)
+  check(fightTo(1,-1,normal)==='net',''+state);until(()=>inGold(netPosition()),3);press();closePanel();check(!school,'another fish ends the school')
+  reset()}
  // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
  boss=-1;fish=1
  const common=[inGold(7/32),biteWindow(),netSpeed()]

@@ -78,6 +78,16 @@ const result=await p.evaluate(()=>{
  function advance(n){for(let i=0;i<n*120;i++)step(1/120)}
  function check(ok,msg){if(!ok)throw Error(msg)}
  panel.close()
+ check(!inGold(7/32-.001)&&inGold(7/32)&&inGold(25/32-.001)&&!inGold(25/32),'gold boundaries')
+ for(const lesson of [true,false]){
+  guided=lesson
+  data.streak=2
+  const expected=JSON.stringify({...data,streak:0})
+  enter('net');press()
+  check(state==='lost'&&note.includes('MISSED NET'),'single net attempt')
+  check(JSON.stringify(data)===expected&&localStorage.getItem(key)===expected,'no reward or record change')
+  advance(2.3);check(state==='ready','recast after miss')
+ }
  enter('bite');press();release();advance(2);check(state==='lost'&&note.includes('LOOSE'),'slack')
  aim=470;rod=0;enter('bite');press();advance(3.55);check(state==='lost'&&note.includes('SNAPPED'),'snap')
  enter('bite');advance(1.2);check(state==='lost','missed')
@@ -114,6 +124,6 @@ await p.waitForFunction(()=>state==='charge')
 await mouse.up()
 await p.waitForFunction(()=>state==='flight'||state==='wait')
 console.log('PASS audio and pointer capture fallback')
-console.log('PASS slack, snap, late, early, shop, five max-weight fights',result)
+console.log('PASS guided and standard first net misses, slack, snap, late, early, shop, five max-weight fights',result)
 }finally{server.close();await browser.close()}
 })()

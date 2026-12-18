@@ -16,7 +16,7 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Hook | Click when HOOK appears. Ignore the first nibble. |
 | Reel | Hold left-click in the cream zone. Release on a warning or in red. Reel promptly in blue. |
 | Counter | When the arrow appears, move toward the indicated screen edge or tap ↑ or ↓. Resume reeling after the counter. |
-| Land | Click when the moving marker enters gold. |
+| Land | Click once in gold. A miss loses the fish and resets your streak, even with the guide on. |
 | Journal / tackle / mute / pause | J / T / M / Escape |
 
 ## Read the fish

@@ -51,7 +51,7 @@ let guided=!data.trained, crank=0, lean=0
 let state='title',age=0,time=0,held=false,aim=445,power=0,x=1200,y=445,
  spotX=1240,spotY=445,fish=1,weight,accurate,perfect,tension=.5,dist,energy,stress,
  phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,wait,
- note='',ttl=0,netTries,shake=0,particles=[],trail=[]
+ note='',ttl=0,shake=0,particles=[],trail=[]
 function enter(s){state=s;age=0;held=false}
 function say(s,d=1){note=s;ttl=d}
 function splash(n=22){
@@ -73,12 +73,12 @@ function press(){
  else if(state==='bite'){
   newFish();perfect=age<.36;enter('fight');held=true;splash(40);shake=8
   say(perfect?'PERFECT HOOK':'HOOKED',.85);chord(440,660,880)
-  tension=.38;stress=0;dist=Math.max(325,x-670);energy=1;fightTime=counters=mistakes=netTries=0
+  tension=.38;stress=0;dist=Math.max(325,x-670);energy=1;fightTime=counters=mistakes=0
   phase='rest';remaining=1.55;counter=false;dir=1
  }else if(state==='fight')held=true
  else if(state==='net'){
-  if(Math.abs(Math.cos(age*netSpeed()))<.55)land()
-  else{netTries++;tone(155,85);say('MISSED',.35);if(!guided&&netTries>=3)lose('SLIPPED AWAY','CLICK IN GOLD')}
+  if(inGold(netPosition()))land()
+  else lose('MISSED NET','FISH ESCAPED')
  }
 }
 function release(){
@@ -99,6 +99,9 @@ function steer(value){
   say('PERFECT COUNTER',.65);chord(659,988);shake=4;splash(12)
  }
 }
+function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
+// The middle 18 of the 32 gauge segments are gold.
+function inGold(k){return k>=7/32&&k<25/32}
 function netSpeed(){return guided?2:3.7}
 function biteWindow(){return guided?3:1.12+.12*data.gear[2]}
 function fight(dt){
@@ -177,7 +180,7 @@ function land(){
  if(guided){data.trained=true;guided=false}
  enter('caught');chord(523,659,784,1046)
  const name=species[fish][0],r=data.records[name]||{n:0,kg:0,score:0}
- const score=Math.round(50+15*accurate+15*perfect+Math.min(20,counters*10)-mistakes*15-netTries*6)
+ const score=Math.round(50+15*accurate+15*perfect+Math.min(20,counters*10)-mistakes*15)
  const grade=s=>s>=99?'S+':s>=90?'S':s>=75?'A':s>=60?'B':s>=45?'C':'D'
  data.streak++;data.best=Math.max(data.best,data.streak)
  const coins=Math.round((24+weight*6+score*.4)*(1+Math.min(10,data.streak-1)*.1))
@@ -204,7 +207,7 @@ function shop(){
 const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. Wait for HOOK, then click and hold to start reeling.</p>
 <p><b>Reel.</b> Hold left-click to bring the fish closer. Release when warned. Blue means reel in, cream is safe, red means let go.</p>
 <p><b>Counter.</b> When the arrow appears, move your mouse toward the top or bottom edge it points to, or tap ↑ or ↓. A counter weakens the run. Pike turn twice, so watch for a second arrow. Hold again to reel.</p>
-<p><b>Land.</b> Click when the moving marker enters gold.</p>`
+<p><b>Land.</b> Click once in gold. A miss lets the fish escape and ends your streak.</p>`
 function pause(){
  modal('Fishing guide',instructions,[['Resume',closePanel]])
 }

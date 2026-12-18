@@ -169,8 +169,8 @@ function hud(){
   if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
  }else if(state==='net'){
-  label('CLICK IN GOLD TO LAND',830)
-  gauge(.5+.5*cos(age*netSpeed()),k=>Math.abs(k-.5)<.275?gold:'#457a89')
+  label('ONE CHANCE  /  CLICK IN GOLD',830)
+  gauge(netPosition(),k=>inGold(k)?gold:'#457a89')
  }
  if(ttl>0)label(note,state==='lost'?832:714,32,ice)
 }

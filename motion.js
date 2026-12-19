@@ -25,10 +25,13 @@ function crew(){
  function layer(path){
   c.save();c.clip(new Path2D(path));c.drawImage(lake,0,0,W,H);c.restore()
  }
- layer('M329 420L384 408L422 407L443 415L451 439L464 438L470 451L422 462L356 460L329 447Z')
+ const who=anglerId()
+ if(who){anglerTail(who);anglerPart(who,'legs')}
+ else layer('M329 420L384 408L422 407L443 415L451 439L464 438L470 451L422 462L356 460L329 447Z')
  c.save()
  c.translate(358,439);c.rotate(-lean+.012*sin(time*2)+dozePose());c.translate(-358,-439+1.6*sin(time*2))
- layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L376 375L378 399L373 420L352 449L332 448L307 432L305 405L323 374L308 363Z')
+ if(who)anglerPart(who,'body')
+ else layer('M309 349L324 318L355 310L395 324L394 338L383 341L389 357L376 375L378 399L373 420L352 449L332 448L307 432L305 405L323 374L308 363Z')
  // Isolate the spool from the painted wrist. Only the animated hand turns the crank.
  line(373,401,406,378,'#1b1616',9)
  line(373,399,406,377,'#ad7235',4)
@@ -42,6 +45,8 @@ function crew(){
  const ex=344+dx/2-dy*bend/len,ey=395+dy/2+dx*bend/len
  c.lineCap='round'
  line(416,388,hx,hy,'#171c24',6);line(416,388,hx,hy,'#dfcb94',2)
+ if(who){anglerArm(who,344,395,ex,ey,hx-5,hy+2);anglerHand(who,hx,hy)}
+ else{
  sleeve(344,395,ex,ey,14,12,true)
  sleeve(ex,ey,hx-5,hy+2,12,8,false)
  // Retain the shoulder seam and light from the original jacket.
@@ -51,6 +56,7 @@ function crew(){
  box(hx-4,hy-5,7,5,'#ffc290')
  box(hx-2,hy-5,4,2,'#ffe3a6')
  box(hx+1,hy,3,1,'#964927')
+ }
  c.restore()
  dozeDraw();mothDraw();breathDraw()
  c.restore()
@@ -59,8 +65,7 @@ function crew(){
  c.save();c.globalAlpha=light*.4;c.translate(565,551);c.scale(.47,1)
  glow(0,0,91,glass[2]+'60');c.restore()
 }
-function arrow(){
- const up=dir>0
+function arrow(up=dir>0){
  c.save();c.translate(836,(up?288:587)+sin(time*8)*7);if(!up)c.rotate(PI)
  const path=new Path2D('M0 -53L56 0H21V46H-21V0H-56Z')
  c.lineWidth=9;c.strokeStyle='#061828';c.stroke(path);c.fillStyle=gold;c.fill(path);c.restore()

@@ -1,5 +1,6 @@
 'use strict'
-const c=canvas.getContext('2d'), lake=new Image(), W=1672,H=941,cream='#ffedc7',gold='#ffbf55',ice='#91ede8',red='#ff7354'
+let c=canvas.getContext('2d')
+const lake=new Image(), W=1672,H=941,cream='#ffedc7',gold='#ffbf55',ice='#91ede8',red='#ff7354'
 const {sin,cos,PI}=Math
 function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
 function line(x,y,u,v,color,width=2){
@@ -17,19 +18,20 @@ function label(text,y,size=27,color=cream,x=836){
 }
 const rain=Array.from({length:360},()=>({x:rand()*1800-60,y:185+rand()*760,offset:rand()*2,speed:800+rand()*550}))
 function lakeView(){
- c.drawImage(boat,0,0,W,H)
+ const art=boatArt()
+ c.drawImage(art,0,0,W,H)
  // Refract strips of the reflected shore and hull.
  for(let j=170;j<940;j+=4){
   if(j>290&&j<540)continue
   let shift=Math.round((sin(j*1.2+time*3)+cos(j*.19-time*2))*(j<290?2:4))
-  c.drawImage(boat,0,j,W,4,shift,j,W,4)
+  c.drawImage(art,0,j,W,4,shift,j,W,4)
  }
  moonPath()
  lifeFar()
  hillFog()
  fogDraw()
  lifeNear()
- chumDraw();schoolDraw()
+ chumDraw();schoolDraw();shadowDraw()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -98,6 +100,18 @@ function drawFish(u,v,angle,scale=1){
  for(let i=0;i<8;i++)box(11+i,2+i*.6,1,4,'#ab744e')
  c.restore()
 }
+// Paint the fish on its own small canvas, then tint it under water in one go.
+// A filter on each of the fish's thousand rectangles took gigabytes of graphics memory.
+let c2=null
+function fishSprite(u,v,angle,size,sub){
+ if(!c2){const k=document.createElement('canvas');k.width=960;k.height=900;c2=k.getContext('2d')}
+ const main=c,ax=300,ay=450
+ c2.clearRect(0,0,960,900)
+ c=c2;try{(fish>=TOLL?drawGiant:drawFish)(ax+u-Math.floor(u),ay+v-Math.floor(v),angle,size)}finally{c=main}
+ c.save()
+ if(sub>.05)c.filter='brightness('+(1-sub*.5).toFixed(2)+') saturate('+(1-sub*.65).toFixed(2)+')'
+ c.drawImage(c2.canvas,Math.floor(u)-ax,Math.floor(v)-ay);c.restore()
+}
 function tackle(){
  let fighting=state==='fight'||state==='net'||state==='eight',casting=['title','ready','charge'].includes(state)
  let run=fighting&&phase==='run', load=fighting?tension:state==='charge'?-power*.8:.1
@@ -131,7 +145,7 @@ function tackle(){
   const shakeHead=run&&fish===2?sin(time*43)*.24:0
   // Below the surface the fish is a dim, wavering shape. Only a leap shows it in full.
   // A bowfin gulping air shows at the surface.
-  const sub=state==='net'?.5:swim.gulp>0&&state==='fight'?.2:clamp(1-swim.z/18)
+  const sub=state==='net'?.5:swim.gulp>0&&state==='fight'?.2:clamp(1-swim.z/18)*(giant?.55:1)
   d=y-21-swim.z+sin(swim.tail*.5)*5+sub*10
   if(swim.z>15){
    c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
@@ -140,10 +154,10 @@ function tackle(){
   const hidden=run&&(fish===5||boss===0)
   const size=(boss>=0?1.22:1)*(.75+Math.min(fish,4)*.055+weight/species[fish][1]*.06)
   c.globalAlpha=(hidden?(boss===0?.12:.45):1)*(1-sub*.42)
-  if(sub>.05)c.filter='brightness('+(1-sub*.5).toFixed(2)+') saturate('+(1-sub*.65).toFixed(2)+')'
-  drawFish(a+sin(time*6)*2.5*sub,d,(swim.tilt+shakeHead)*(1-sub*.6),size)
-  c.filter='none';c.globalAlpha=1
-  if(sub>.05)underwater(a,d,size,sub)
+  fishSprite(a+sin(time*6)*2.5*sub,d,(swim.tilt+shakeHead)*(1-sub*.6),size,sub)
+  c.globalAlpha=1
+  if(sub>.05)underwater(a,d,size*(fish>=TOLL?giantInfo[fish].len/55:1),sub)
+  giantFx(a,d,size)
   // The ghost koi glows pale through the water.
   if(fish===KOI){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55+.2*sin(time*2.3);glow(a+30,d+6,80*size,'#cfefff88');glow(a+30,d+6,30*size,'#ffffffaa');c.restore()}
  }
@@ -179,6 +193,7 @@ function gauge(value,colors){
 function hud(){
  chumHud()
  if(state==='title')return
+ giantHud()
  const min=102+Math.floor(time/12)
  for(let i=-16;i<=16;i++){
   let width=Math.sqrt(256-i*i),cut=Math.abs(i+5)<16?8-Math.sqrt(256-(i+5)**2):width
@@ -188,6 +203,7 @@ function hud(){
  if(data.streak)label('STREAK '+data.streak,98,20,gold,115)
  if(state==='ready'){
   if(guided)label('GUIDED CATCH',799,26,gold)
+  else if(shadow.fish>=0)label('CAST AT THE SHADOW',822,28,red)
   label('AIM UP OR DOWN   /   HOLD TO CAST',868,26,ice)
  }else if(state==='charge'){
   label('RELEASE AT THE GOLD RING',835)
@@ -196,6 +212,8 @@ function hud(){
  else if(state==='tap')label('A LIGHT TAP…  /  WAIT',y-74,30,ice,Math.min(x,1490))
  else if(state==='bite'){
   if(boss>=0)label('LEGEND · '+bossOf().name.toUpperCase(),y-118,26,red,Math.min(x,1490))
+  if(fish>=TOLL)label('SOMETHING HUGE HAS IT',y-118,26,red,Math.min(x,1420))
+  if(fish===GAR&&garFirst>=0)label('STRIKE AGAIN!',y-118,30,red,Math.min(x,1490))
   label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
   if(rare()&&!guided)label('RARE  /  TIGHT WINDOW',y-38,20,red,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
@@ -225,6 +243,7 @@ function hud(){
   if(swim.jolt>0)hint='THUNDER!  /  LET GO'
   if(tension>.91 && !canCounter())hint='RELEASE!'
   if(tension<.18 && phase==='rest')hint='REEL NOW!'
+  hint=giantHint(hint)
   if(boss>=0)label(bossOf().name.toUpperCase(),140,24,red)
   label(hint,791,32,tension>.91?red:gold)
   if(!canCounter())label('TENSION',847,24)
@@ -239,7 +258,7 @@ function hud(){
   label((rare()&&!guided?'RARE  /  ':'')+'ONE CHANCE  /  CLICK IN GOLD',830)
   gauge(netPosition(),k=>inGold(k)?gold:'#457a89')
  }
- if(ttl>0)label(note,state==='lost'?832:714,32,ice)
+ floatDraw()
 }
 let last=0,acc=0
 function frame(now){
@@ -259,12 +278,13 @@ async function loadArt(image,path){
  }
  throw Error('Missing artwork')
 }
-Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
+// Wait for every script, so the first frame never runs with one still loading.
+addEventListener('DOMContentLoaded',()=>Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
  if(loadFailed)return
  document.querySelector('#play').disabled=false
  document.querySelector('#play').textContent='Play'
  requestAnimationFrame(frame)
-}).catch(loadError)
+}).catch(loadError))
 // Water over a submerged fish: a cool depth tint and drifting surface glints.
 function underwater(u,v,size,sub){
  const len=165*size

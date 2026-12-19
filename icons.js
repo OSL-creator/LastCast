@@ -37,6 +37,8 @@ function icon(kind,id=''){
   px(10,7,12,3,'#c79a5c');px(12,5,3,2,'#c79a5c');px(18,6,2,2,'#8a6a3e')
   for(let i=0;i<5;i++)px(11+i*2,8-(i%2),2,2,'#8a6a3e')
   g.strokeStyle='#5b6a70';g.lineWidth=1.5;g.beginPath();g.arc(16,12,9,Math.PI,0);g.stroke()
+ }else if(kind==='angler'){
+  cv.width=cv.height=64;g.fillStyle='#0b2a38';g.fillRect(0,0,64,64);g.fillStyle='#123a4a';g.fillRect(2,2,60,60);anglerIcon(g,id)
  }
  return iconCache[k]=cv.toDataURL()
 }

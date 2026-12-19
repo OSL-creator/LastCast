@@ -21,6 +21,8 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Relight the lantern | L, or click the lantern |
 | Journal / tackle / mute / pause | J / T / M / Escape |
 
+Messages float up and fade. Each stays for at least three seconds, and weather, boss and secret messages stay for five. Up to three show at once. Instructions during a fight stay fixed above the tension gauge.
+
 **Opera GX:** If the wheel misses a speed change after closing the shop, use 1, 2 or 3. The speed indicator shows the active setting while your lure is in the water.
 
 ## Work the lure
@@ -70,6 +72,22 @@ Once you have landed eight fish, a legend can take your lure now and then. There
 
 Legends, muskellunge and other rare fish give you less time: a shorter bite window, a narrower gold zone on the net and a faster net marker. The prompt warns you with RARE.
 
+## Boss fish
+
+About four minutes into a session, and roughly every ten minutes after that, a huge shadow crosses the lake. Cast near it and it takes the lure, whatever retrieve you use. Bosses wait until you have finished the guided catch.
+
+| Boss | Trick |
+| --- | --- |
+| The Tollkeeper | A bell hangs from its jaw and rings before every charge. Let go when you hear it. |
+| Grandmother Coil | Winds the line both ways. Move the mouse against the twist before the gauge reaches red. |
+| The Lantern Eater | Swallows your light and heals in the dark. Press L or click the lantern to blind it, then reel. |
+
+Each has a health bar. Steady reeling, clean counters and beating the trick wear it down. At half health the boss gets faster and harsher. It will not come to the boat until the bar is empty, and then you still have to net it. The first win over each boss pays 500 extra coins and later wins pay 150. If you lose, the same boss comes back once in about three minutes.
+
+## Anglers
+
+The tackle shop sells six other anglers for the boat: an orange cat, a dad in socks and sandals, a black cat, a cool dog, a gym bro and an unbothered capybara. They cost 250 to 500 coins, change looks only, and each brings its own reflection. Buy one once and switch for free.
+
 ## The night
 
 The rain comes and goes. It clears into moonlight early on and builds toward a thunderstorm as dawn approaches. Now and then a severe storm rolls in. It lasts four to five minutes, with strong wind and lightning every few seconds. Two or three times during it the rain surges into a downpour that greys out the far shore and throws the boat around, and something very large comes up from the deep only then. When thunder rolls during that fight, let go of the line.
@@ -103,6 +121,9 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `life.js` adds life on the lake: rising fish, wildlife and a few more secrets. Like `sky.js` it uses only the atmosphere random sequence.
 - `tactics.js` holds the gar's double strike, the bowfin's air gulps and chum.
 - `critters.js` animates the shore wildlife, moths and the angler's breath, and handles the lantern switch.
+- `floats.js` shows the floating messages and keeps each one up long enough to read.
+- `giants.js` runs the boss fish: the shadow on the lake, the three fights, their health bars and art.
+- `anglers.js` draws the six shop anglers and recolours the reflection for each.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 

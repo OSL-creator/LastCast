@@ -27,8 +27,12 @@ const species=[
  ['Ghost koi',6,1.2,2,.55,'#eef3f4','#ff8a5c'],
  // Hidden. Found by tactics: cast to the far rocks, or follow a school.
  ['Smallmouth bass',4,1.2,2.4,.55,'#8a7442','#3e3420'],
- ['Yellow perch',1.5,.8,2.2,.5,'#c9b24a','#2f3a1e']]
-const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14, KOI=15, SMALLMOUTH=16, PERCH=17
+ ['Yellow perch',1.5,.8,2.2,.5,'#c9b24a','#2f3a1e'],
+ // Bosses. Each crosses the lake as a huge shadow (giants.js).
+ ['The Tollkeeper',180,1.3,4.6,.72,'#5c6c74','#a9b7b4'],
+ ['Grandmother Coil',60,1.4,4.2,.6,'#848c5e','#d8d3a2'],
+ ['The Lantern Eater',95,1.2,3.8,.72,'#6a6f48','#c7a24a']]
+const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14, KOI=15, SMALLMOUTH=16, PERCH=17, TOLL=18, COIL=19, EATER=20
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
@@ -50,8 +54,9 @@ function pickLegend(f){
  const calm=pool.filter(i=>!bosses[i].storm)
  return calm.length&&fx()<.08?calm[Math.floor(fx()*calm.length)]:-1
 }
-// Legends, muskellunge and the Lantern fish give a shorter bite and a narrower net.
-function rare(){return boss>=0||fish>=7}
+// Legends, muskellunge and the hidden fish give a shorter bite and a narrower net.
+// Bosses do not: the fight is hard enough.
+function rare(){return boss>=0||fish>=7&&fish<TOLL}
 const unlockRules={
  5:{text:'Catch all five lake species',test:()=>[0,1,2,3,4].every(i=>caughtCount(i)),progress:()=>[0,1,2,3,4].filter(i=>caughtCount(i)).length+'/5 species'},
  6:{text:'Land 10 fish',test:()=>totalCatches()>=10,progress:()=>Math.min(10,totalCatches())+'/10 fish'},
@@ -130,7 +135,7 @@ let guided=!data.trained, crank=0, lean=0
 let state='title',age=0,time=0,held=false,aim=445,power=0,x=1200,y=445,
  spotX=1240,spotY=445,fish=1,weight,accurate=false,perfect=false,tension=.5,dist,energy,stress,
  phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,
- note='',ttl=0,shake=0,particles=[],trail=[],
+ shake=0,particles=[],trail=[],
  boss=-1,eight=null,casts=0,tapsLeft=1
 // Atmosphere and secrets draw from their own sequence so they never shift gameplay randomness.
 let fxSeed=(Date.now()%2147483647)||1
@@ -138,15 +143,15 @@ const fx=()=>(fxSeed=fxSeed*16807%2147483647)/2147483647
 function enter(s){state=s;age=0;held=false}
 function bossOf(){return boss>=0?bosses[boss]:null}
 function fishName(){return boss>=0?bosses[boss].name:species[fish][0]}
-function say(s,d=1){note=s;ttl=d}
 function splash(n=22){
  hiss(1850,.32,.45);tone(270,68,.23)
  for(let i=0;i<n;i++)particles.push({x,y,vx:rand()*420-210,vy:-80-rand()*290})
 }
 function reset(){
- enter('ready');spotX=950+rand()*500;spotY=300+rand()*340;ttl=0;rod=0;power=0
+ enter('ready');spotX=950+rand()*500;spotY=300+rand()*340;rod=0;power=0
 }
 function lose(reason,tip){
+ if(fish>=TOLL)giantLost()
  data.streak=0;save();enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
 }
 function press(){
@@ -157,12 +162,13 @@ function press(){
  else if(state==='tap')lose('SPOOKED','WAIT FOR THE SECOND PULL')
  else if(state==='bite'){
   if(fish===GAR&&!garStrike())return
-  newFish();perfect=age<.36;enter('fight');held=true;splash(40);shake=8
-  if(boss>=0){say('BOSS · '+bossOf().name.toUpperCase()+'  /  '+bossOf().trick,2.4);chord(220,330,440,660);shake=12}
+  newFish();newGiant();perfect=age<.36;enter('fight');held=true;splash(40);shake=8
+  if(giant){chord(110,131,165,220);shake=14}
+  else if(boss>=0){say('LEGEND · '+bossOf().name.toUpperCase()+'  /  '+bossOf().trick,2.4);chord(220,330,440,660);shake=12}
   else say(perfect?'PERFECT HOOK':'HOOKED',.85)
   chord(440,660,880)
-  tension=.38;stress=0;dist=Math.max(95,x-670);energy=1;fightTime=counters=mistakes=0
-  phase='rest';remaining=1.55;counter=false;dir=1
+  tension=.38;stress=0;dist=Math.max(giant?260:95,x-670);energy=1;fightTime=counters=mistakes=0
+  phase='rest';remaining=giant?4.2:1.55;counter=false;dir=1
  }else if(state==='fight')held=true
  else if(state==='net'){
   if(inGold(netPosition()))land()
@@ -179,20 +185,20 @@ function release(){
 }
 function canCounter(){
  // Catfish are pumped, not countered.
- return state==='fight' && phase==='run' && !counter && swim.window>0 && fish!==5
+ return state==='fight' && phase==='run' && !counter && swim.window>0 && fish!==5 && fish!==COIL
 }
 function steer(value){
  aim=clamp(value,255,705)
  if(canCounter() && (value-470)*dir< -95){
   counter=true;counters++;tension=Math.max(.29,tension-.18);energy=clamp(energy-.11)
-  say('PERFECT COUNTER',.65);chord(659,988);shake=4;splash(12)
+  say('PERFECT COUNTER',.65);giantCounter();chord(659,988);shake=4;splash(12)
  }
 }
 function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
 // The middle 18 of the 32 gauge segments are gold, or the middle 12 for rare fish.
 function inGold(k){return rare()&&!guided?k>=10/32&&k<22/32:k>=7/32&&k<25/32}
 function netSpeed(){return guided?2:rare()?4.6:3.7}
-function biteWindow(){return guided?3:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2]}
+function biteWindow(){return guided?3:fish>=TOLL?1.8:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2]}
 function fight(dt){
  // Slow the lesson's counter window without ever stopping flight or line physics.
  if(guided && phase==='run' && !counter)dt*=.58
@@ -208,13 +214,14 @@ function fight(dt){
  }
  const running=phase==='run', opposed=rod*dir<-.45
  // A burbot playing dead hardly pulls at all.
- const pull=advanceFish(dt)*(swim.still>0?.1:1)
+ const pull=advanceFish(dt)*(swim.still>0?.1:1)*giantPull()
  let extra=0
  if(fish===5)extra=pumpCatfish(dt,running)
  if(boss===2)extra+=weedSnag(dt)
  if(fish===SMALLMOUTH&&bowToJump(dt))return lose('THREW THE HOOK','BOW TO THE JUMP  /  LET GO WHILE IT LEAPS')
  if(fish===BURBOT)burbotStill(dt)
  if(fish===BOWFIN)bowfinStep(dt)
+ if(giant){extra+=giantStep(dt);if(state!=='fight')return}
  // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
  if(swim.jolt>0){swim.jolt-=dt;extra+=held?4:.35}
  // Reel torque and fish pull load the rod. Drag bleeds pressure as the spool slips.
@@ -244,16 +251,18 @@ function fight(dt){
   swim.slackAir=swim.z>20&&tension<.3?(swim.slackAir||0)+dt:0
   if(swim.slackAir>.3)return lose('HOOK THROWN','KEEP IT TIGHT IN THE AIR')
  }
- if(tension>.2)energy=clamp(energy-dt*tension*(.135+Number(opposed&&running)*.14)*(boss>=0?.72:1))
- let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)*gulpGain()/(1+.055*Math.min(fish,5)+.12*weight/max)
+ if(tension>.2&&!giant)energy=clamp(energy-dt*tension*(.135+Number(opposed&&running)*.14)*(boss>=0?.72:1))
+ let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)*gulpGain()*giantGain()/(1+.055*Math.min(fish,5)+.12*weight/max)
  swimDistance(dt,pull,gain)
+ // A boss will not come to the boat until it is beaten, and stays in view.
+ if(giant)dist=clamp(dist,giant.hp>0?150:0,600)
  if((tick-=dt)<0){
   if(held||running){tone(held?580+tension*490:320,180,.05,.055);hiss(2500,.06,.045)}
   tick=held?.078-tension*.036:.12
   if(swim.z<22)trail.push({x:x+60,y,t:time})
  }
  if(dist<=0&&swim.final&&remaining>0&&phase==='rest'&&swim.z===0){
-  phase='rest';ttl=0;chord(523,784)
+  phase='rest';chord(523,784)
   if(fish===7){enter('eight');eight={done:0,want:-1,cx:x,cy:y,need:boss===7?6:4,a0:0,t0:-1};say('IT CIRCLES THE BOAT',1.2)}
   else enter('net')
  }
@@ -324,7 +333,7 @@ function step(dt){
  if(reeling)crank+=dt*(8+4*tension)
  const strain=state==='fight'?tension*.08+swim.load*.11+swim.kick*.065+swim.impact*.03:0
  lean+=(strain-lean)*dt*7
- ttl-=dt;shake*=Math.exp(-dt*10)
+ floatStep(dt);shake*=Math.exp(-dt*10)
  for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=820*dt}
  particles=particles.filter(p=>p.vy<350);trail=trail.filter(p=>time-p.t<.8)
  rod+=(clamp((aim-470)/175,-1,1)-rod)*dt*10
@@ -360,7 +369,7 @@ function modal(title,body,buttons){
  }
  panel.showModal()
 }
-function closePanel(){panel.close();if(state==='caught')reset()}
+function closePanel(){panel.close();if(state==='caught'){floatCalm();reset()}}
 function land(){
  if(guided){data.trained=true;guided=false}
  enter('caught');chord(523,659,784,1046)
@@ -368,7 +377,7 @@ function land(){
  const score=Math.round(50+15*accurate+15*perfect+Math.min(20,counters*10)-mistakes*15)
  const grade=s=>s>=99?'S+':s>=90?'S':s>=75?'A':s>=60?'B':s>=45?'C':'D'
  data.streak++;data.best=Math.max(data.best,data.streak)
- let coins=Math.round((24+weight*6+score*.4)*(1+Math.min(10,data.streak-1)*.1))
+ let coins=Math.round((24+(fish>=TOLL?40:weight)*6+score*.4)*(1+Math.min(10,data.streak-1)*.1))
  const before=species.map((_,i)=>unlocked(i)), extras=[]
  data.records[name]={n:r.n+1,kg:Math.max(weight,r.kg),score:Math.max(score,r.score),grade:grade(Math.max(score,r.score))}
  if(fish<REGULAR){
@@ -384,6 +393,7 @@ function land(){
   data.bosses[b.name]=Math.max(weight,data.bosses[b.name]||0)
   coins+=first?300:100;extras.unshift('LEGEND LANDED · '+b.name+' (+'+(first?300:100)+')')
  }
+ if(fish>=TOLL)coins+=giantWon(extras)
  if(fish===LANTERN)egg('lantern')
  if(fish===STURGEON)egg('sturgeon')
  if(fish>=CRAPPIE&&fish<=EEL)egg('blackout')
@@ -394,7 +404,7 @@ function land(){
  let news=''
  species.forEach((s,i)=>{if(!before[i]&&unlocked(i))news+='<p><b>New fish in the lake: '+s[0]+'.</b> '+unlockNews[i]+'</p>'})
  if(master()&&!data.master){data.master=true;save();news+='<p><b>★ MASTER ANGLER.</b> Every trophy in the lake is yours.</p>';titleStar()}
- const title=(boss>=0?'★ ':'')+fishName()+' · '+weight+' kg'
+ const title=(boss>=0||fish>=TOLL?'★ ':'')+fishName()+' · '+weight+' kg'
  modal(title,'<small>'+(weight>r.kg?'PERSONAL BEST  /  ':'')+'GRADE '+grade(score)+'  /  +'+coins+' coins</small>'+(extras.length?'<small>'+extras.join('<br>')+'</small>':'')+'<p>'+(accurate?'Perfect cast':'Standard cast')+' · '+(perfect?'Perfect hook':'Good hook')+'<br>'+counters+(fish===5?' pumps':' counters')+' · '+fightTime.toFixed(1)+' seconds</p>'+news+'Streak × '+data.streak+' &nbsp; Best × '+data.best,[['Cast again',closePanel],['Tackle shop',shop]])
 }
 function stars(name){
@@ -427,7 +437,7 @@ function book(){
   return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():b.storm?'A pike that only bites in thunderstorms':'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
- modal('Catch journal',rows.join('')+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+
+ modal('Catch journal',rows.join('')+giantJournal()+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+
   '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out. Some swear something pale rises at 4:44 for anglers who sit in the dark.</i></p>',[['Back',closePanel]])
 }
 function shop(){
@@ -439,14 +449,19 @@ function shop(){
   const owned=data.owned.includes(id),using=data[slot]===id
   return '<div class="row"><div class="item"><img alt="" src="'+icon(slot,id)+'"><div>'+name+'<small>'+(slot==='lure'?'Lure paint':'Lantern glass')+' · looks only</small></div></div><button data-slot="'+slot+'" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
  }))
+ // Anglers are for looks only. The raincoat comes free.
+ const crewRows=Object.entries(anglers).map(([id,[name,cost]])=>{
+  const owned=!cost||data.owned.includes(id),using=(anglerId()||'raincoat')===id
+  return '<div class="row"><div class="item"><img alt="" src="'+icon('angler',id)+'"><div>'+name+'<small>Angler · looks only</small></div></div><button data-slot="angler" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
+ })
  const supplies='<div class="row"><div class="item"><img alt="" src="'+icon('chum')+'"><div>Chum bucket · '+(data.chum||0)+' left<small>'+CHUM_SCOOPS+' scoops. Press C to scatter one on the cast spot. Fish there bite faster for a minute.</small></div></div><button data-slot="chum" '+(data.coins<CHUM_COST?'disabled':'')+'>'+CHUM_COST+' coins</button></div>'
- modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Cosmetics</h3>'+looks.join('')+'<h3>Supplies</h3>'+supplies,[['Back',closePanel]])
+ modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Supplies</h3>'+supplies+'<h3>Anglers</h3>'+crewRows.join('')+'<h3>Lures and lanterns</h3>'+looks.join(''),[['Back',closePanel]])
  panel.querySelectorAll('.row button').forEach((b,i)=>b.onclick=i<3?()=>{
   data.coins-=90*(1+data.gear[i]++);save();chord(523,659);shop()
  }:()=>{
-  const {slot,id}=b.dataset,set=slot==='lure'?lures:lamps
+  const {slot,id}=b.dataset,set={lure:lures,lamp:lamps,angler:anglers}[slot]
   if(slot==='chum'){buyChum();shop();return}
-  if(!data.owned.includes(id)){data.coins-=set[id][1];data.owned.push(id)}
+  if(set[id][1]&&!data.owned.includes(id)){data.coins-=set[id][1];data.owned.push(id)}
   data[slot]=id;save();chord(523,659,784);shop()
  })
 }
@@ -467,7 +482,7 @@ const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to b
 <p><b>Reel.</b> Hold left-click to bring the fish closer. Release when warned. Blue means reel in, cream is safe, red means let go.</p>
 <p><b>Counter.</b> When the arrow appears, move your mouse toward the top or bottom edge it points to, or tap ↑ or ↓. A counter weakens the run. Pike turn twice, so watch for a second arrow. Hold again to reel.</p>
 <p><b>Land.</b> Click once in gold. A miss lets the fish escape and ends your streak.</p>
-<p><b>The night.</b> The weather worsens toward dawn. If the wind blows the lantern out, press L or click it to relight. New fish join the lake as you catch more, and a few legends are said to live here too.</p>`
+<p><b>The night.</b> The weather worsens toward dawn. If the wind blows the lantern out, press L or click it to relight. New fish join the lake as you catch more, and a few legends are said to live here too. When a huge shadow crosses the water, cast at it.</p>`
 function pause(){
  modal('Fishing guide',instructions,[['Resume',closePanel]])
 }

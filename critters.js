@@ -41,7 +41,11 @@ function snuff(){
  sky.out=1e9;hiss(900,.08,.4);tone(300,200,.2,.02)
  if(calm())say('LANTERN OUT  /  PRESS L TO RELIGHT',1.6)
 }
-function lampKey(){if(sky.out>0)relight();else snuff()}
+function lampKey(){
+ if(sky.out>0)relight()
+ // With the Lantern Eater on, the light only goes out when it takes it.
+ else if(!(giant&&fish===EATER))snuff()
+}
 function koiTime(){const m=102+time/12;return m>=KOI_AT&&m<KOI_AT+KOI_LEN&&sky.lamp<.2}
 
 function heronDraw(){

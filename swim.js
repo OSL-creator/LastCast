@@ -19,7 +19,10 @@ const styles=[
  {speed:250,turn:3,leap:0,resist:.34,warning:'BOWFIN SURGE'},
  {speed:210,turn:2.5,leap:0,resist:.26,warning:'PALE RUN'},
  {speed:520,turn:14,leap:760,resist:.28,warning:'BRONZE LEAP'},
- {speed:300,turn:12,leap:0,resist:.22,warning:'DART'}
+ {speed:300,turn:12,leap:0,resist:.22,warning:'DART'},
+ {speed:260,turn:4,leap:0,resist:.34,warning:'DEEP SWEEP'},
+ {speed:300,turn:5,leap:0,resist:.5,warning:'COILING DIVE'},
+ {speed:380,turn:7,leap:0,resist:.32,warning:'LUNGE'}
 ]
 let swim
 function newFish(){
@@ -79,7 +82,7 @@ function advanceFish(dt){
     if(!s.reversed&&t>=.61||boss===3&&s.reversed&&!s.third&&t>=1.05){
      if(s.reversed)s.third=true
      s.reversed=true;dir*=-1;counter=false;s.window=.46
-     s.kick=1;splash(14);tone(620,870,.15);ttl=0
+     s.kick=1;splash(14);tone(620,870,.15)
     }
     turn=t<.12?-.42:1
     effort=t<.12?.18:1.18
@@ -145,6 +148,21 @@ function advanceFish(dt){
     // Bowfin: a stubborn, twisting bulldog run.
     turn=.9+.4*Math.sin(t*4)
     effort=1.1+.15*Math.sin(t*3)
+    break
+   case 18:
+    // The Tollkeeper: one long, heavy sweep.
+    turn=.9+.2*Math.sin(t*3)
+    effort=1+.12*Math.sin(t*4)
+    break
+   case 19:
+    // Grandmother Coil: slow loops from side to side.
+    turn=Math.sin(t*4.5)
+    effort=.95+.12*Math.sin(t*3)
+    break
+   case 20:
+    // The Lantern Eater: a lunge, then hard shakes of those jaws.
+    turn=t<.35?1.1:.6+.5*Math.sin(t*14)
+    effort=t<.3?1.25:.85+.2*Math.sin(t*16)
     break
   }
  }

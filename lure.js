@@ -77,6 +77,7 @@ function workLure(dt){
  // Commit only after a fish has followed the moving bait. Changing rhythm
  // before that point draws a different species.
  trackSweeps(l)
+ if(giantNear(dt))return
  if(!l.following){
   let target=-1
   if(lanternReady)target=LANTERN
@@ -115,8 +116,8 @@ function workLure(dt){
  boss=pickLegend(fish)
  if(fish===LANTERN)lanternReady=false
  weight=wishWeight(+(species[fish][1]*(boss>=0?1.15+.3*rand():.32+.68*rand())).toFixed(2))
- if(fish===6){tapsLeft=boss===6?2:1;enter('tap');splash(5);tone(700,640,.06,.05);ttl=0;return}
- enter('bite');splash(18);chord(880,1175);ttl=0
+ if(fish===6){tapsLeft=boss===6?2:1;enter('tap');splash(5);tone(700,640,.06,.05);return}
+ enter('bite');splash(18);chord(880,1175)
 }
 // Count wide rod sweeps (more than 150 px between turns) while winding on fast.
 function trackSweeps(l){

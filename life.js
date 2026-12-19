@@ -14,7 +14,7 @@ const bottleNotes=[
  ['The last note, signed R.','To whoever finds the last of these: the fish were never the point. The quiet is. Stay till dawn.']]
 
 function lifeStep(dt){
- chumStep(dt);critterStep(dt);schoolStep(dt)
+ chumStep(dt);critterStep(dt);schoolStep(dt);shadowStep(dt)
  for(const r of rises)r.t+=dt
  while(rises.length&&rises[0].t>6)rises.shift()
  if(star&&(star.t+=dt)>1.6)star=null

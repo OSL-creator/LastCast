@@ -19,7 +19,7 @@ await p.addInitScript(()=>{let seed=53;Math.random=()=>((seed=Math.imul(seed,166
 await p.goto('http://127.0.0.1:'+server.address().port+'/LastCast/')
 await p.waitForFunction(()=>time>.15)
 // Hold the weather and the lantern steady so scripted casts never meet the moon by chance.
-const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null})
+const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;shadow.fish=-1;shadow.next=1e9})
 await calmSky()
 const shot=name=>process.env.UPDATE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+name+'.png'})
 await shot('splash')
@@ -191,9 +191,9 @@ const v5=await p.evaluate(()=>{
  release();check(state==='bite'&&fish===7,'musky sweeps '+state+' '+fish)
  aim=470;rod=0
  // Fights for each new species and every legend.
- function fightTo(f,b,strategy){
+ function fightTo(f,b,strategy,limit=6000){
   fish=f;weight=species[f][1]*.9;x=1500;y=460;enter('bite');boss=b;press()
-  for(let j=0;j<6000&&state==='fight';j++){strategy();step(1/120)}
+  for(let j=0;j<limit&&state==='fight';j++){strategy();step(1/120)}
   return state
  }
  function normal(){held=phase!=='warn'&&!swim.snag;if(phase==='run')steer(dir>0?260:690)}
@@ -400,6 +400,56 @@ const v5=await p.evaluate(()=>{
   check(got.filter(f=>f===PERCH).length>=2&&(data.school||0)>=2,'school bites '+got+' best '+data.school)
   check(fightTo(1,-1,normal)==='net',''+state);until(()=>inGold(netPosition()),3);press();closePanel();check(!school,'another fish ends the school')
   reset()}
+ // Messages float for at least three seconds, long ones for five, and a bite leaves them up.
+ {const clear=()=>{floats=[];floatQueue=[]},up=t=>floats.some(f=>f.text===t)
+  reset();clear();say('SHORT',.5);say('LONG',2.4);advance(2.9);check(up('SHORT')&&up('LONG'),'three seconds')
+  advance(.3);check(!up('SHORT')&&up('LONG'),'short one gone');advance(1.6);check(up('LONG'),'almost five');advance(.4);check(!up('LONG'),'long one gone')
+  say('READ ME',2);const y0=floats[0].y;advance(.5);enter('bite');step(1/120);check(up('READ ME')&&floats[0].y>y0,'a bite leaves it floating');reset()
+  clear();const seen={};for(let i=0;i<7;i++)say('M'+i,i%2?.5:2)
+  check(floats.length===3,'three at once '+floats.length)
+  for(let i=0;i<120*20;i++){step(1/120);check(floats.length<=3,'stack');for(const f of floats)seen[f.text]=(seen[f.text]||0)+1/120}
+  check(Object.keys(seen).length===7&&Object.values(seen).every(s=>s>2.95),'each message gets its time '+JSON.stringify(seen))
+  say('PUMP',.45);say('PUMP',.45);check(floats.length===1&&floats[0].n===2,'repeats count up');clear()}
+ // Boss fish. A shadow crosses, a cast near it is taken, and each has its own trick.
+ {const t0=time,coins0=data.coins
+  reset();life.off=false;shadow.fish=-1;shadow.next=240;guided=true;for(let i=0;i<300;i++)shadowStep(1);check(shadow.fish<0,'no boss during the guide');guided=false
+  let wait=0;while(shadow.fish<0&&wait<400){shadowStep(1);wait++}
+  check(wait>=239&&wait<=241&&shadow.fish===TOLL,'first shadow after four minutes '+wait)
+  let cross=0;while(shadow.fish>=0&&cross<200){shadowStep(.5);cross+=.5}
+  check(cross>60&&cross<90&&shadow.next>=540&&shadow.next<=660,'crossing '+cross+' '+shadow.next);life.off=true
+  const take=f=>{shadow.fish=f;shadow.x=1250;shadow.y=shadow.y0=450;shadow.t=5;shadow.pull=0}
+  take(COIL);reset();x=1500;y=650;castLure();advance(.5);check(state==='wait'&&shadow.pull===0,'a far cast is ignored')
+  take(COIL);reset();x=1290;y=460;castLure();until(()=>state!=='wait',4);check(state==='bite'&&fish===COIL&&shadow.fish<0&&boss===-1,'shadow takes the lure '+state+' '+fish)
+  advance(2);check(state==='lost'&&shadow.again===COIL&&shadow.next<=210,'a missed boss comes back '+shadow.again+' '+shadow.next)
+  // One bot per trick, then the same fight with the trick ignored.
+  const runs=()=>{held=phase!=='warn'&&!(phase==='run')&&tension<.8;if(phase==='run'&&swim.window>0)steer(dir>0?260:690);else if(phase==='rest')aim=470}
+  const toll=()=>{runs();if(giant.lead>0||giant.hit>0)held=false}
+  const coil=()=>{held=phase==='rest'&&tension<.8;aim=giant.way>0?290:650}
+  const eater=()=>{runs();if(sky.out>0)lampKey()}
+  const bossFight=(f,bot)=>{let near=1e9,halves=0,top=0;const end=fightTo(f,-1,()=>{bot();if(giant.hp>0)near=Math.min(near,dist);if(giant.half)halves=1;top=Math.max(top,swim.z)},14400);return {end,near,halves,top}}
+  for(const [f,bot] of [[TOLL,toll],[COIL,coil],[EATER,eater]]){
+   const name=species[f][0],r=bossFight(f,bot)
+   check(r.end==='net'&&giant.hp===0&&r.halves&&r.near>=149&&r.top>100,'beat '+name+' '+JSON.stringify(r)+' '+note)
+   check(fightTime>25&&fightTime<100,'length '+name+' '+fightTime);log.push([name,fightTime.toFixed(1),counters])
+   data.streak=0;const c0=data.coins;until(()=>inGold(netPosition()),3);press()
+   check(state==='caught'&&data.records[name].n===1&&data.coins-c0>=750&&panel.textContent.includes('BOSS BEATEN')&&!giant&&sky.out<=0,'land '+name+' '+(data.coins-c0));closePanel()
+  }
+  bossFight(TOLL,toll);data.streak=0;const c1=data.coins;until(()=>inGold(netPosition()),3);press();check(data.coins-c1<500,'a rematch pays less '+(data.coins-c1));closePanel()
+  check(bossFight(TOLL,()=>{runs();if(giant.lead>0||giant.hit>0)held=true}).end==='lost'&&note.includes('SNAPPED'),'ignoring the bell '+note)
+  check(bossFight(COIL,()=>{coil();aim=470}).end==='lost'&&note.includes('KINKED'),'ignoring the twist '+note)
+  {let top=0,r=bossFight(EATER,()=>{runs();top=Math.max(top,giant.dark);if(giant.dark>0)held=true})
+   check(r.end==='lost'&&top>.5&&sky.out<=0&&!giant,'reeling in the dark '+r.end+' '+note+' '+top)}
+  // Under water the fish is tinted in one pass. A filter on every rectangle used gigabytes of graphics memory.
+  for(const f of [1,TOLL,COIL,EATER]){
+   fish=f;weight=1;x=1200;y=460;enter('bite');press();if(f>=TOLL)giant.dark=f===EATER?2:0
+   let filtered=0;const fill=c.fillRect,image=c.drawImage
+   c.fillRect=function(...a){if(c.filter!=='none')filtered++;return fill.apply(c,a)};c.drawImage=function(...a){if(c.filter!=='none')filtered++;return image.apply(c,a)}
+   tackle();hud();delete c.fillRect;delete c.drawImage;check(filtered===1&&c.filter==='none','one filtered draw '+species[f][0]+' '+filtered);lose('X','Y')}
+  sky.out=0
+  // The lantern cannot be put out to cheat a stun.
+  fish=EATER;weight=80;x=1400;y=460;enter('bite');press();sky.out=0;lampKey();check(sky.out<=0,'no free stun');lose('X','Y')
+  reset();book();check(/Bosses/.test(panel.innerText)&&panel.innerText.includes('The Tollkeeper'),'boss journal');closePanel()
+  shadow.fish=-1;shadow.next=1e9;data.coins=coins0;data.streak=0;time=t0;aim=470;rod=0;reset()}
  // Rare fish: shorter bite, 12 gold segments instead of 18, faster net.
  boss=-1;fish=1
  const common=[inGold(7/32),biteWindow(),netSpeed()]
@@ -443,9 +493,22 @@ const v5=await p.evaluate(()=>{
  // Shop pictures and cosmetics.
  data.coins=1000;shop()
  const imgs=[...panel.querySelectorAll('img')]
- check(imgs.length===12&&imgs.every(i=>i.src.startsWith('data:image/png')),'shop pictures')
+ check(imgs.length===19&&imgs.every(i=>i.src.startsWith('data:image/png')),'shop pictures')
  panel.querySelector('[data-id="chartreuse"]').click()
  check(data.lure==='chartreuse'&&data.coins===800&&data.owned.includes('chartreuse'),'buy lure')
+ // Anglers: the raincoat is free and in use; the others cost coins once and change looks only.
+ {const row=id=>panel.querySelector('[data-slot="angler"][data-id="'+id+'"]')
+  check(Object.keys(anglers).length===7&&row('raincoat').disabled&&anglerId()===''&&boatArt()===boat,'raincoat by default')
+  row('ginger').click();check(data.angler==='ginger'&&data.coins===550&&anglerId()==='ginger','buy cat '+data.coins)
+  row('capy').click();check(data.angler==='capy'&&data.coins===50&&row('gym').disabled,'cannot afford the next '+data.coins)
+  row('raincoat').click();row('ginger').click();check(data.angler==='ginger'&&data.coins===50,'switching is free')
+  const full=(cv,n)=>cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.filter((v,i)=>i%4===3&&v>200).length>n
+  for(const id of Object.keys(anglers).slice(1)){
+   data.angler=id
+   check(full(anglerSprite(id,'body'),7000)&&full(anglerSprite(id,'body','shut'),7000)&&full(anglerSprite(id,'legs'),900),'drawn '+id)
+   check(boatArt()!==boat&&boatArt()===boatArt(),'reflection '+id);crew()
+  }
+  data.angler='nobody';check(anglerId()==='','unknown angler falls back');data.angler='raincoat'}
  closePanel();book();check(/Legends/.test(panel.innerText)&&/Oddities/.test(panel.innerText),'journal sections');closePanel()
  data=JSON.parse(saved);save();reset()
  return log

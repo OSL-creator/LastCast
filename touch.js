@@ -55,6 +55,7 @@ function setPhone(on){
  thumb=rodFinger=lakeFinger=hand=null;held=false;padLook=''
  if(!on){pad.hidden=true;setDetail(0)}
  phoneLayout()
+ if(cardDue&&!on)openCard()
 }
 // When the page stays upright (rotation lock, or an app that never turns), the
 // whole game is drawn sideways instead. These two give touches and element edges
@@ -142,6 +143,7 @@ function rodWish(){
 // Runs every frame, but only touches the page when something changed.
 let knobAt=-1
 function padStep(elapsed){
+ if(cardDue&&(!fingersDown()||(cardDue-=elapsed)<=0))openCard()
  // Some browsers announce a turn before the new size is ready, so check every frame.
  if(sized!==screenSize())phoneLayout()
  detailStep(elapsed)
@@ -164,6 +166,8 @@ function padStep(elapsed){
 }
 
 // Each thumb is followed by its own pointer, so lifting one never releases the other.
+const fingersDown=()=>thumb!==null||rodFinger!==null||lakeFinger!==null
+function dropFingers(){thumb=rodFinger=lakeFinger=hand=null}
 function slideRod(e){
  const r=area(rodPad)
  steer(255+450*clamp((spot(e).y-r.top)/r.height*1.25-.125))
@@ -181,7 +185,7 @@ act.onpointerdown=e=>{
  if(!noteInput())press()
 }
 function lakeTap(e){
- if(noteInput()||panel.open)return
+ if(noteInput()||panel.open||cardDue)return
  const r=area(canvas),q=spot(e),u=(q.x-r.left)*W/r.width,v=(q.y-r.top)*H/r.height
  if(boatClick(u,v))return
  // A bite can be hooked anywhere on the lake. Nothing else reels or nets by accident.
@@ -193,24 +197,41 @@ function lakeTap(e){
 function swipeFrom(e){const q=spot(e);hand=null;swing.x=q.x;swing.y=q.y;swing.ax=swing.ay=null;swipe(e)}
 function swipe(e){const q=spot(e);swingTo(q.x,q.y,26,{left:0,top:0,right:Math.max(innerWidth,innerHeight),bottom:Math.min(innerWidth,innerHeight)})}
 // A card drawn sideways scrolls with the finger by hand: browsers disagree on which way it should go.
-panel.addEventListener('pointerdown',e=>{swiped=false;drag=tilted?{id:e.pointerId,y:spot(e).y,x0:e.clientX,y0:e.clientY}:null})
+panel.addEventListener('pointerdown',e=>{
+ swiped=false;exit=phone?e.target.closest('footer button'):null
+ const y=spot(e).y;drag=tilted?{id:e.pointerId,y,from:y,x0:e.clientX,y0:e.clientY,far:false}:null
+})
 // Claim that swipe, or the browser thinks the card is still gliding and uses up the next tap to stop it.
 panel.addEventListener('touchmove',e=>{
- if(drag&&swiped&&e.cancelable)e.preventDefault()
+ if(drag&&drag.far&&e.cancelable)e.preventDefault()
 },{passive:false})
 // A short swipe can still count as a tap. If the card moved, lifting the finger presses nothing.
-panel.addEventListener('click',e=>{if(swiped&&e.detail){swiped=false;e.preventDefault();e.stopImmediatePropagation()}},true)
+panel.addEventListener('click',e=>{
+ if(swiped&&e.detail){swiped=false;e.preventDefault();e.stopImmediatePropagation();return}
+ const b=e.target.closest('footer button');if(b)b.dataset.tap=''
+},true)
+// The way out of a card never depends on the browser turning a tap into a click.
+let exit=null
+panel.addEventListener('pointerup',e=>{
+ const b=exit;exit=null
+ if(!b||swiped||!b.contains(document.elementFromPoint(e.clientX,e.clientY)))return
+ b.dataset.tap='due';setTimeout(()=>{if(b.dataset.tap==='due'&&b.isConnected&&panel.open)b.click()},400)
+})
 addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'){if(phone)setPhone(false);return}
  if(drag&&e.pointerId===drag.id){
-  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)swiped=true
-  if(swiped){const y=spot(e).y;panel.scrollTop+=drag.y-y;drag.y=y}
+  const y=spot(e).y
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)drag.far=true
+  // A card with nothing to scroll has no swipes, only unsteady taps.
+  if(Math.abs(y-drag.from)>10&&panel.scrollHeight>panel.clientHeight+1)swiped=true
+  if(swiped){panel.scrollTop+=drag.y-y;drag.y=y}
  }
  if(panel.open)return
  if(e.pointerId===rodFinger){idle=0;slideRod(e);swipe(e)}
  else if(e.pointerId===lakeFinger){idle=0;swipe(e)}
 })
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setPhone(true);else if(e.pointerType==='mouse')setPhone(false)},true)
+let lastDown=null
+addEventListener('pointerdown',e=>{lastDown=e.pointerId;if(e.pointerType==='touch')setPhone(true);else if(e.pointerType==='mouse')setPhone(false)},true)
 const lift=e=>{
  if(drag&&e.pointerId===drag.id)drag=null
  if(e.pointerId===rodFinger){rodFinger=null;hand=null}
@@ -224,12 +245,23 @@ addEventListener('pointercancel',e=>{
  lift(e)
  if(e.pointerId===thumb){thumb=null;held=false;if(state==='charge')reset()}
 })
+// A phone can lose the report that a finger lifted. The count of fingers on the glass is
+// the truth: with none left nothing stays pressed, and a lone new one means the rest are gone.
+addEventListener('touchend',e=>{if(!e.touches.length&&fingersDown()){dropFingers();release()}},true)
+addEventListener('touchstart',e=>{
+ if(e.touches.length>1||![thumb,rodFinger,lakeFinger].some(id=>id!==null&&id!==lastDown))return
+ const stuck=thumb!==null&&thumb!==lastDown
+ if(stuck){thumb=null;held=false;if(state==='charge')reset()}
+ if(rodFinger!==lastDown)rodFinger=null
+ if(lakeFinger!==lastDown)lakeFinger=null
+ if(stuck&&act.contains(e.target)){thumb=lastDown;if(!noteInput())press()}
+},{capture:true,passive:true})
 // Small buttons act on touch, not on lift, so they keep up with a fight.
 for(const [button,action] of [
  [flickPad,()=>{if(state==='wait'){flickWay*=-1;flick(-60,110*flickWay)}}],
  [pacePad,()=>changeSpeed((speed+1)%3)],
  [lightPad,()=>{if(sky.out>0)lampKey()}],
- [chumPad,()=>tossChum()]])button.onpointerdown=e=>{e.preventDefault();if(!noteInput()&&!panel.open)action()}
+ [chumPad,()=>tossChum()]])button.onpointerdown=e=>{e.preventDefault();if(!noteInput()&&!panel.open&&!cardDue)action()}
 // iPhones only start sound from a finished tap.
 pad.onclick=audio
 for(const e of [pad,canvas])e.addEventListener('contextmenu',e=>{if(phone)e.preventDefault()})

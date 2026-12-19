@@ -157,7 +157,7 @@ function lose(reason,tip){
  data.streak=0;save();enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
 }
 function press(){
- if(panel.open)return
+ if(panel.open||cardDue)return
  audio()
  if(state==='ready'){enter('charge');power=0;tone(260,560,.35)}
  else if(state==='wait')held=true
@@ -364,15 +364,28 @@ function step(dt){
 function modal(title,body,buttons){
  held=false
  if(state==='charge')enter('ready')
- const opening=!panel.open
  panel.innerHTML='<h2>'+title+'</h2>'+tapText(body)+(volatile?'<small>Storage unavailable. Session only.</small>':'')+'<footer></footer>'
  for(let [text,action] of buttons){
   let b=document.createElement('button');b.textContent=text;b.onclick=action;panel.querySelector('footer').append(b)
  }
+ // On a phone a new card waits for every finger to lift. Opened under a thumb, it can leave
+ // that touch unfinished and the next ones dead.
+ if(phone&&!panel.open&&fingersDown())cardDue=1
+ else openCard()
+}
+// Seconds a waiting card may still wait. The lake stands still meanwhile.
+let cardDue=0
+function openCard(){
+ cardDue=0;held=false
+ // Older Safari refuses to open a card that is already open, as when the shop follows a catch.
+ if(panel.open)return
+ if(phone)dropFingers()
  panel.showModal()
  // The dialog scrolls to its first enabled button, which can be at the bottom of the shop.
- if(opening)panel.scrollTop=0
+ panel.scrollTop=0
 }
+// A phone's Back gesture can close a card without asking first.
+panel.addEventListener('close',()=>{if(state==='caught'&&!panel.open&&!cardDue)closePanel()})
 function closePanel(){panel.close();if(state==='caught'){floatCalm();reset()}}
 function land(){
  if(guided){data.trained=true;guided=false}

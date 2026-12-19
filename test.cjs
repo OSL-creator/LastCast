@@ -401,13 +401,14 @@ const v5=await p.evaluate(()=>{
  check(fightTo(SMALLMOUTH,-1,()=>{held=phase!=='warn'})==='lost'&&note.includes('THREW'),'smallmouth throws a tight hook '+note)
  if(panel.open)closePanel()
  // Perch: land one, then cast back to the same water for the school.
- {school=null;reset();x=1200;y=480;noteBite()
+ // Fixed hour and seed: identical casts step through the generator evenly, which can repeat one result.
+ {const t0=time;time=(212-102)*12;fxSeed=2024;school=null;reset();x=1200;y=480;noteBite()
   check(fightTo(PERCH,-1,normal)==='net','perch fight '+state+' '+note);log.push(['Yellow perch',fightTime.toFixed(1),counters])
   until(()=>inGold(netPosition()),3);press();check(state==='caught'&&school&&school.n===1,'school found');closePanel()
   const got=[];for(let k=0;k<8&&got.filter(f=>f===PERCH).length<2;k++){reset();x=school.x+20;y=school.y;accurate=false;castLure();press();until(()=>state!=='wait',6);release();got.push(state==='bite'?fish:-1);if(state==='bite'&&fish===PERCH){fightTo(PERCH,-1,normal);until(()=>inGold(netPosition()),3);press();closePanel()}else reset();if(!school)break}
   check(got.filter(f=>f===PERCH).length>=2&&(data.school||0)>=2,'school bites '+got+' best '+data.school)
   check(fightTo(1,-1,normal)==='net',''+state);until(()=>inGold(netPosition()),3);press();closePanel();check(!school,'another fish ends the school')
-  reset()}
+  reset();time=t0}
  // Messages float for at least three seconds, long ones for five, and a bite leaves them up.
  {const clear=()=>{floats=[];floatQueue=[]},up=t=>floats.some(f=>f.text===t)
   reset();clear();say('SHORT',.5);say('LONG',2.4);advance(2.9);check(up('SHORT')&&up('LONG'),'three seconds')

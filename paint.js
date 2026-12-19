@@ -278,14 +278,17 @@ function hud(){
 let last=0,acc=0
 function frame(now){
  let elapsed=Math.min(.1,(now-last)/1000);last=now
- if(!panel.open){
-  acc+=elapsed
-  while(acc>=1/120){step(1/120);acc-=1/120}
-  c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
-  lakeView();tackle();skyDraw();c.restore();hud()
- }
- if(phone)padStep(elapsed)
+ // Asked for first, so one bad frame can never stop the game.
  requestAnimationFrame(frame)
+ try{
+  if(!panel.open&&!cardDue){
+   acc+=elapsed
+   while(acc>=1/120){acc-=1/120;step(1/120)}
+   c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
+   lakeView();tackle();skyDraw();c.restore();hud()
+  }
+ }catch(error){for(let i=0;i<12;i++)c.restore();throw error}
+ finally{if(phone)padStep(elapsed)}
 }
 async function loadArt(image,path){
  for(const url of [path,path+'?retry=1']){

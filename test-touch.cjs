@@ -1,5 +1,5 @@
 // Counters by real mouse movement, and the whole game by touch alone on an emulated phone.
-// node test-touch.cjs [part ...]   Parts: mouse phone fish1 fish2 fish3 bosses1 bosses2 bosses3 upright
+// node test-touch.cjs [part ...]   Parts: cards cards2 mouse phone fish1 fish2 fish3 bosses1 bosses2 bosses3 upright
 // SHOTS=folder saves screenshots.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
@@ -250,7 +250,7 @@ async function phoneScreens(){
   assert.equal(await p.evaluate(()=>Math.round(panel.scrollTop)),150,'card scrolls');await f.tap('dialog footer button');await p.waitForFunction(()=>!panel.open,null,{timeout:2000})
   // A swipe that starts on a price scrolls; it never buys.
   await p.evaluate(()=>{data.coins=500;shop()});const bill=()=>p.evaluate(()=>JSON.stringify([data.coins,data.chum,data.odd.length,panel.querySelectorAll('.row').length])),before=await bill(),price=await f.center('dialog .row button >> nth=0')
-  for(const step of [3,4,5,12]){await p.evaluate(()=>{panel.scrollTop=0});await f.down(4,...price);for(let i=1;i<=3;i++)await f.move(4,price[0],price[1]-i*step);await f.up(4);await p.waitForTimeout(120)}
+  for(const step of [4,5,12]){await p.evaluate(()=>{panel.scrollTop=0});await f.down(4,...price);for(let i=1;i<=3;i++)await f.move(4,price[0],price[1]-i*step);await f.up(4);await p.waitForTimeout(120)}
   assert.equal(await bill(),before,'swipe on a price bought something');
   // A tap with a slight wobble still buys.
   await p.evaluate(()=>{panel.scrollTop=0});await f.down(4,...price);await f.move(4,price[0]+2,price[1]-3);await f.up(4);await p.waitForTimeout(150);assert.notEqual(await bill(),before,'tap on a price');await shot(p,'phone-upright-shop');await f.tap('dialog footer button');await p.waitForFunction(()=>!panel.open,null,{timeout:2000})
@@ -350,7 +350,7 @@ async function catches(list,tag,device=PHONE){
    await reel(false);if(f.has(1))await f.up(1)
    const end=await p.evaluate(()=>[state,fishName(),fightTime.toFixed(0),counters,note])
    ok=end[0]==='caught';last=end.join(' ')
-   if(ok){done.push(end[1]+' '+end[2]+' s, '+end[3]+' counters'+(tries>1?', second try':''));if(id===1||big)await shot(p,tag+'-'+id+'-caught');await p.tap('dialog footer button')}
+   if(ok){done.push(end[1]+' '+end[2]+' s, '+end[3]+' counters'+(tries>1?', second try':''));if(id===1||big)await shot(p,tag+'-'+id+'-caught');await p.tap('dialog footer button');await p.waitForFunction(()=>!panel.open&&state==='ready',null,{timeout:2000})}
    else await p.waitForTimeout(300)
   }
   assert(ok,'species '+id+' by touch: '+last)
@@ -358,7 +358,45 @@ async function catches(list,tag,device=PHONE){
  assert.deepEqual(p.errors,[]);console.log('PASS touch only: '+done.join('; '))
 }
 
-const parts={mouse,phone:phoneScreens,fish1:()=>catches([0,1,5],'fish'),fish2:()=>catches([2,3,6],'fish'),fish3:()=>catches([4,7],'fish'),bosses1:()=>catches([18],'boss'),bosses2:()=>catches([19],'boss'),bosses3:()=>catches([20],'boss'),upright:()=>catches([1,2,18],'upright',UPRIGHT)}
+// After a catch the card must open, every button on it must work and the next cast must
+// follow, however the phone misbehaves. Everything is tapped; nothing is closed by the test.
+const quirks={
+ 'nothing odd':'',
+ 'old Safari':`const real=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){if(this.open)throw new DOMException('already open','InvalidStateError');real.call(this)}`,
+ 'lost lift':`for(const t of ['pointerup','touchend'])addEventListener(t,e=>{if(e.target.id==='pad-act'&&state==='caught')e.stopImmediatePropagation()},true)`,
+ 'lost click':`addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('footer button'))e.stopImmediatePropagation()},true)`}
+async function cards(device,tag){
+ await Promise.all(Object.entries(quirks).map(async([quirk,init])=>{
+  const p=await open(device,init),f=await fingers(p),why=s=>tag+', '+quirk+': '+s
+  await p.evaluate(()=>{guided=true;data.trained=false;data.coins=500})
+  await p.tap('#play');await p.waitForSelector('#pad-rod',{state:'visible'});await p.waitForTimeout(250)
+  const [ax,ay]=await f.center('#pad-act')
+  const tap=async sel=>{const at=await f.center(sel);await f.down(4,...at);await p.waitForTimeout(40);await f.up(4)}
+  const until=(fn,what)=>p.waitForFunction(fn,null,{timeout:4000}).catch(async()=>assert.fail(why(what)+' '+await p.evaluate(()=>[state,panel.open,thumb,cardDue])))
+  const land=async()=>{
+   await f.down(2,ax,ay);await until(()=>power>.5,'cast does not start');await f.up(2);await until(()=>state==='wait','no lure')
+   await p.evaluate(()=>{shadow.fish=-1;fish=0;boss=-1;weight=1.2;enter('bite')});await p.waitForTimeout(60);await f.down(2,ax,ay);await f.up(2);await until(()=>state==='fight','no hook')
+   await p.waitForTimeout(150);await p.evaluate(()=>enter('net'));await until(()=>inGold(netPosition()),'no gold');await f.down(2,ax,ay);await until(()=>state==='caught','not landed')
+   await p.waitForTimeout(150);assert.equal(await p.evaluate(()=>panel.open),false,why('card opened under the thumb'));await f.up(2);await until(()=>panel.open,'card never opens')}
+  const closed=()=>until(()=>!panel.open&&state==='ready'&&thumb===null,'card stuck')
+  await land();await tap('dialog footer button >> nth=0');await closed()
+  await land();await tap('dialog footer button >> nth=1');await until(()=>/^Tackle/.test(panel.querySelector('h2').textContent),'shop does not open')
+  const coins=await p.evaluate(()=>data.coins);await tap('dialog .row button >> nth=0');await p.waitForFunction(c=>data.coins<c,coins,{timeout:2000}).catch(()=>assert.fail(why('shop buttons dead')))
+  await tap('dialog footer button >> nth=0');await closed()
+  // The phone closes the card by itself.
+  await land();await p.evaluate(()=>panel.close());await closed()
+  // A finger that never lifts holds the card back for a second at most.
+  await p.evaluate(()=>{fish=0;weight=1;enter('net')});await f.down(1,ax,ay-200);await p.evaluate(()=>{rodFinger=99;land()});await until(()=>panel.open,'card waits forever');await f.up(1);await tap('dialog footer button >> nth=0');await closed()
+  // Three frames that fail to draw do not stop the game.
+  await p.evaluate(()=>{const real=lakeView;let n=3;lakeView=()=>{if(n-->0){c.save();c.scale(.5,.5);throw Error('bad frame')}lakeView=real;real()}});await p.waitForTimeout(200)
+  assert.equal(await p.evaluate(()=>Math.round(c.getTransform().a*1672/canvas.width*100)),100,why('picture scale after a bad frame'))
+  const t=await p.evaluate(()=>time);await f.down(2,ax,ay);await until(()=>state==='charge','cast after it all');await f.up(2);assert(await p.evaluate(()=>time)>t,why('clock stopped'))
+  assert.deepEqual(p.errors.filter(e=>!/bad frame/.test(e)),[],why('errors'));await p.context().close()
+ }))
+ console.log('PASS cards '+tag+': catch card, shop and next cast work with '+Object.keys(quirks).join(', '))
+}
+
+const parts={cards:()=>cards(PHONE,'sideways'),cards2:()=>cards(UPRIGHT,'upright'),mouse,phone:phoneScreens,fish1:()=>catches([0,1,5],'fish'),fish2:()=>catches([2,3,6],'fish'),fish3:()=>catches([4,7],'fish'),bosses1:()=>catches([18],'boss'),bosses2:()=>catches([19],'boss'),bosses3:()=>catches([20],'boss'),upright:()=>catches([1,2,18],'upright',UPRIGHT)}
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/'
  browser=await chromium.launch({channel:'chrome',headless:true})

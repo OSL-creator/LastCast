@@ -196,6 +196,8 @@ const v5=await p.evaluate(()=>{
  aim=470;rod=0
  // Fights for each new species and every legend.
  function fightTo(f,b,strategy,limit=6000){
+  // A chance junk catch can leave its card open.
+  if(panel.open)closePanel()
   fish=f;weight=species[f][1]*.9;x=1500;y=460;enter('bite');boss=b;press()
   for(let j=0;j<limit&&state==='fight';j++){strategy();step(1/120)}
   return state
@@ -234,7 +236,9 @@ const v5=await p.evaluate(()=>{
  }
  check(Object.keys(data.bosses).length===bosses.length&&data.coins>coins+300*bosses.length,'legends recorded and paid '+(data.coins-coins))
  // Holding through the thunder snaps the line on Stormcaller.
- check(fightTo(4,8,normal)==='lost'&&note.includes('SNAPPED'),'stormcaller punishes holding '+state+' '+note)
+ // The thunder is timed to land while the line is being reeled, which is what the rule is about.
+ const deaf=()=>{normal();if(phase==='rest'&&held&&remaining>.9&&fightTime>3&&!(sky.thunder>0)&&!(swim.jolt>0))sky.thunder=.1}
+ check(fightTo(4,8,deaf)==='lost'&&note.includes('SNAPPED'),'stormcaller punishes holding '+state+' '+note)
  // Stormcaller only bites in a storm; the others keep their usual odds.
  sky.rain=.35;let calmPicks=new Set()
  for(let i=0;i<3000;i++)calmPicks.add(pickLegend(4))

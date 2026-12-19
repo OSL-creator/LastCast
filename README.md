@@ -27,7 +27,7 @@ A counter is judged by how far your hand moves after the warning, not by where t
 
 ## Play on a phone
 
-Open the same page on a phone and turn it sideways. Thumb controls appear on any touchscreen:
+Open the same page on a phone and hold it sideways. If the page does not turn, the game draws itself sideways, so rotation lock does not matter. Thumb controls appear on any touchscreen:
 
 - **Left thumb:** slide the rod up or down. Swipe it up, down, left or right, or shake it, to answer an arrow.
 - **Right thumb:** one button that changes between CAST, REEL, LET GO, HOOK and NET.

@@ -4,8 +4,8 @@
 // touchscreen. Using a mouse turns it off again.
 const pad=document.querySelector('#pad'),rodPad=document.querySelector('#pad-rod'),knob=rodPad.querySelector('i')
 const act=document.querySelector('#pad-act'),flickPad=document.querySelector('#pad-flick'),pacePad=document.querySelector('#pad-pace')
-const lightPad=document.querySelector('#pad-light'),chumPad=document.querySelector('#pad-chum'),turnPage=document.querySelector('#turn')
-let upright=false,thumb=null,rodFinger=null,lakeFinger=null,flickWay=-1,padLook=''
+const lightPad=document.querySelector('#pad-light'),chumPad=document.querySelector('#pad-chum')
+let tilted=false,sized='',drag=null,swiped=false,thumb=null,rodFinger=null,lakeFinger=null,flickWay=-1,padLook=''
 // Canvas scale and the parts of the picture the controls cover, in game pixels.
 const view={k:1,blocks:[]}
 
@@ -56,15 +56,33 @@ function setPhone(on){
  if(!on){pad.hidden=true;setDetail(0)}
  phoneLayout()
 }
+// When the page stays upright (rotation lock, or an app that never turns), the
+// whole game is drawn sideways instead. These two give touches and element edges
+// in the game's own directions either way.
+const tallScreen=matchMedia('(orientation: portrait)')
+function spot(e){
+ if(!tilted)return {x:e.clientX,y:e.clientY}
+ const b=document.body.getBoundingClientRect();return {x:e.clientY-b.top,y:b.right-e.clientX}
+}
+function area(el){
+ const r=el.getBoundingClientRect()
+ if(!tilted)return r
+ const b=document.body.getBoundingClientRect()
+ return {left:r.top-b.top,right:r.bottom-b.top,top:b.right-r.right,bottom:b.right-r.left,width:r.height,height:r.width}
+}
+const screenSize=()=>innerWidth+'x'+innerHeight+tallScreen.matches
 function phoneLayout(){
- const turned=phone&&innerHeight>innerWidth
- if(turned&&!upright){held=false;thumb=rodFinger=lakeFinger=null;if(state==='charge')reset()}
- upright=turned;turnPage.hidden=!turned
- document.querySelector('#turn-fill').hidden=!(canFill()&&screen.orientation?.lock)
- const r=canvas.getBoundingClientRect()
+ const turned=phone&&tallScreen.matches
+ sized=screenSize()
+ if(turned!==tilted){
+  tilted=turned;document.documentElement.classList.toggle('tilt',tilted)
+  // Everything has moved under the fingers, so nothing stays pressed.
+  held=false;thumb=rodFinger=lakeFinger=hand=drag=null;if(state==='charge')reset()
+ }
+ const r=area(canvas)
  view.k=r.width/W||1
- view.blocks=phone?[rodPad,act,flickPad,pacePad,lightPad,chumPad].filter(e=>e.offsetParent).map(e=>{
-  const b=e.getBoundingClientRect()
+ view.blocks=phone?[rodPad,act,flickPad,pacePad,lightPad,chumPad].filter(e=>e.getClientRects().length).map(e=>{
+  const b=area(e)
   return {l:(b.left-r.left)/view.k,r:(b.right-r.left)/view.k,t:(b.top-r.top)/view.k,b:(b.bottom-r.top)/view.k}
  }):[]
 }
@@ -95,7 +113,10 @@ function phoneLabel(text,y,size,color,x){
  f.lines.forEach((s,i)=>{const v=y-(f.lines.length-1-i)*f.size*1.12;c.strokeText(s,u,v);c.fillText(s,u,v)})
  c.restore()
 }
-function phoneFloatHeight(f){const q=fitLabel(tapText(f.text),FLOAT_Y,30);return q.lines.length*q.size*1.16+4}
+function phoneFloatHeight(f){// Measured where the message is now: it may need two lines beside the controls and one above them.
+ // The newest is drawn larger than the rest, so allow for either size.
+ return Math.max(...[27,32].map(size=>{const q=fitLabel(tapText(f.text),FLOAT_Y-f.y,size);return q.lines.length*q.size*1.16+4}))
+}
 
 // What the big button does right now, and whether pressing it is right, wrong or neither.
 function actState(){
@@ -121,6 +142,8 @@ function rodWish(){
 // Runs every frame, but only touches the page when something changed.
 let knobAt=-1
 function padStep(elapsed){
+ // Some browsers announce a turn before the new size is ready, so check every frame.
+ if(sized!==screenSize())phoneLayout()
  detailStep(elapsed)
  const [word,look]=actState(),calmNow=state==='ready'||state==='wait'
  const show={flick:state==='wait',pace:calmNow,light:sky.out>0&&state!=='caught',chum:calmNow&&data.chum>0}
@@ -142,8 +165,8 @@ function padStep(elapsed){
 
 // Each thumb is followed by its own pointer, so lifting one never releases the other.
 function slideRod(e){
- const r=rodPad.getBoundingClientRect()
- steer(255+450*clamp((e.clientY-r.top)/r.height*1.25-.125))
+ const r=area(rodPad)
+ steer(255+450*clamp((spot(e).y-r.top)/r.height*1.25-.125))
 }
 rodPad.onpointerdown=e=>{
  e.preventDefault()
@@ -159,7 +182,7 @@ act.onpointerdown=e=>{
 }
 function lakeTap(e){
  if(noteInput()||panel.open)return
- const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*W/r.width,v=(e.clientY-r.top)*H/r.height
+ const r=area(canvas),q=spot(e),u=(q.x-r.left)*W/r.width,v=(q.y-r.top)*H/r.height
  if(boatClick(u,v))return
  // A bite can be hooked anywhere on the lake. Nothing else reels or nets by accident.
  if(state==='bite'&&thumb===null){thumb=e.pointerId;press()}
@@ -167,16 +190,29 @@ function lakeTap(e){
  else if(rodFinger===null&&lakeFinger===null){lakeFinger=e.pointerId;swipeFrom(e)}
 }
 // A new touch starts a new move. 26 screen pixels is a short, comfortable swipe.
-function swipeFrom(e){hand=null;swing.x=e.clientX;swing.y=e.clientY;swing.ax=swing.ay=null;swipe(e)}
-function swipe(e){swingTo(e.clientX,e.clientY,26,{left:0,top:0,right:innerWidth,bottom:innerHeight})}
+function swipeFrom(e){const q=spot(e);hand=null;swing.x=q.x;swing.y=q.y;swing.ax=swing.ay=null;swipe(e)}
+function swipe(e){const q=spot(e);swingTo(q.x,q.y,26,{left:0,top:0,right:Math.max(innerWidth,innerHeight),bottom:Math.min(innerWidth,innerHeight)})}
+// A card drawn sideways scrolls with the finger by hand: browsers disagree on which way it should go.
+panel.addEventListener('pointerdown',e=>{swiped=false;drag=tilted?{id:e.pointerId,y:spot(e).y,x0:e.clientX,y0:e.clientY}:null})
+// Claim that swipe, or the browser thinks the card is still gliding and uses up the next tap to stop it.
+panel.addEventListener('touchmove',e=>{
+ if(drag&&swiped&&e.cancelable)e.preventDefault()
+},{passive:false})
+// A short swipe can still count as a tap. If the card moved, lifting the finger presses nothing.
+panel.addEventListener('click',e=>{if(swiped&&e.detail){swiped=false;e.preventDefault();e.stopImmediatePropagation()}},true)
 addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'){if(phone)setPhone(false);return}
+ if(drag&&e.pointerId===drag.id){
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)swiped=true
+  if(swiped){const y=spot(e).y;panel.scrollTop+=drag.y-y;drag.y=y}
+ }
  if(panel.open)return
  if(e.pointerId===rodFinger){idle=0;slideRod(e);swipe(e)}
  else if(e.pointerId===lakeFinger){idle=0;swipe(e)}
 })
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setPhone(true);else if(e.pointerType==='mouse')setPhone(false)},true)
 const lift=e=>{
+ if(drag&&e.pointerId===drag.id)drag=null
  if(e.pointerId===rodFinger){rodFinger=null;hand=null}
  if(e.pointerId===lakeFinger){lakeFinger=null;hand=null}
 }
@@ -197,7 +233,6 @@ for(const [button,action] of [
 // iPhones only start sound from a finished tap.
 pad.onclick=audio
 for(const e of [pad,canvas])e.addEventListener('contextmenu',e=>{if(phone)e.preventDefault()})
-document.querySelector('#turn-fill').onclick=fillScreen
 document.querySelector('#play').addEventListener('click',()=>{if(phone&&!standalone())fillScreen()})
 addEventListener('resize',()=>{if(phone)phoneLayout()})
 document.addEventListener('fullscreenchange',()=>{if(phone)phoneLayout()})
@@ -214,7 +249,7 @@ function setDetail(level){
 }
 function rainShare(){return detail.level>1?.5:1}
 function detailStep(elapsed){
- if(panel.open||upright||state==='title'||elapsed<=0){detail.n=detail.t=0;return}
+ if(panel.open||state==='title'||elapsed<=0){detail.n=detail.t=0;return}
  detail.n++;detail.t+=elapsed
  if(detail.t<2)return
  const ms=1000*detail.t/detail.n;detail.n=detail.t=0

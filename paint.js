@@ -278,7 +278,7 @@ function hud(){
 let last=0,acc=0
 function frame(now){
  let elapsed=Math.min(.1,(now-last)/1000);last=now
- if(!panel.open&&!upright){
+ if(!panel.open){
   acc+=elapsed
   while(acc>=1/120){step(1/120);acc-=1/120}
   c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)

@@ -1,5 +1,5 @@
 // Counters by real mouse movement, and the whole game by touch alone on an emulated phone.
-// node test-touch.cjs [part ...]   Parts: mouse phone fish1 fish2 fish3 bosses1 bosses2
+// node test-touch.cjs [part ...]   Parts: mouse phone fish1 fish2 fish3 bosses1 bosses2 bosses3 upright
 // SHOTS=folder saves screenshots.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
@@ -10,6 +10,8 @@ const server=http.createServer((req,res)=>{
  res.setHeader('Content-Type',mime);fs.createReadStream(file).pipe(res)
 })
 const PHONE={viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}
+// The same phone with its page stuck upright: the game draws itself sideways.
+const UPRIGHT={...PHONE,viewport:{width:390,height:844}}
 let browser,home
 async function open(options,init){
  const ctx=await browser.newContext(options),p=await ctx.newPage()
@@ -26,16 +28,20 @@ async function open(options,init){
 const shot=(p,name)=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,name+'.png')})
 
 // Every finger that is down, sent together the way a touchscreen reports them.
+// Positions are in the game's own directions, whichever way it is drawn.
 async function fingers(p){
  const cdp=await p.context().newCDPSession(p),on=new Map()
- const send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...on].map(([id,[x,y]])=>({id,x,y}))})
+ const tall=()=>{const v=p.viewportSize();return v.height>v.width?v.width:0}
+ const pt=(id,[x,y])=>tall()?{id,x:tall()-y,y:x}:{id,x,y}
+ const send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...on].map(([id,at])=>pt(id,at))})
  const f={
   async down(id,x,y){on.set(id,[x,y]);await send('touchStart')},
   async move(id,x,y){on.set(id,[x,y]);await send('touchMove')},
   // A lift names only the finger that left.
-  async up(id){const q=on.get(id);if(on.delete(id))await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[{id,x:q[0],y:q[1]}]})},
+  async up(id){const q=on.get(id);if(on.delete(id))await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[pt(id,q)]})},
   has:id=>on.has(id),at:id=>on.get(id),
-  async center(sel){const b=await p.locator(sel).boundingBox();return [b.x+b.width/2,b.y+b.height/2]},
+  async box(sel){const b=await p.locator(sel).boundingBox(),t=tall();return t?{x:b.y,y:t-b.x-b.width,width:b.height,height:b.width}:b},
+  async center(sel){const b=await f.box(sel);return [b.x+b.width/2,b.y+b.height/2]},
   async tap(sel,id=5){const [x,y]=await f.center(sel);await f.down(id,x,y);await f.up(id)}}
  return f
 }
@@ -135,7 +141,7 @@ async function phoneScreens(){
  const p=await open(PHONE),f=await fingers(p)
  assert.equal(await p.evaluate(()=>phone),true);await shot(p,'phone-title')
  await p.tap('#play');await p.waitForTimeout(200)
- const sizes=[['se',568,320],['small',667,375],['safari',844,331],['wide',932,430],['tablet',1024,768]]
+ const sizes=[['se',568,320],['small',667,375],['safari',844,331],['wide',932,430],['tablet',1024,768],['upright-se',320,568],['upright-safari',390,664],['upright',390,844],['upright-wide',430,932]]
  const notes=[]
  for(const [name,width,height] of sizes){
   await p.setViewportSize({width,height});await p.waitForTimeout(120)
@@ -183,18 +189,19 @@ async function phoneScreens(){
    for(const [name,show] of Object.entries(cards)){
     show()
     if(/click|mouse|wheel|\bpress\b/i.test(panel.innerText))problems.push('card '+name+': '+panel.innerText.match(/.{0,30}(click|mouse|wheel|\bpress\b).{0,20}/i)[0])
-    const r=panel.getBoundingClientRect(),q=panel.querySelector('footer').getBoundingClientRect()
-    if(panel.scrollWidth>panel.clientWidth+1||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight+1)problems.push('card '+name+' does not fit')
+    const r=area(panel),q=area(panel.querySelector('footer')),wide=Math.max(innerWidth,innerHeight),high=Math.min(innerWidth,innerHeight)
+    if(panel.scrollWidth>panel.clientWidth+1||r.left<0||r.right>wide||r.top<0||r.bottom>high+1)problems.push('card '+name+' does not fit')
     if(q.bottom>r.bottom+2||q.top<r.top)problems.push('card '+name+' buttons out of reach')
     if(panel.scrollTop)problems.push('card '+name+' opens scrolled down')
     for(const b of panel.querySelectorAll('button'))if(b.offsetHeight<43)problems.push('card '+name+' small button '+b.textContent)
     closePanel()}
    // Thumb controls: big enough, on screen and apart.
    data.chum=3;sky.out=5;x=1300;y=450;castLure();padLook='';padStep(0)
-   const all=['#pad-rod','#pad-act','#pad-flick','#pad-pace','#pad-light','#pad-chum','#book','#shop','#pause'].map(q=>[q,document.querySelector(q).getBoundingClientRect()])
+   const all=['#pad-rod','#pad-act','#pad-flick','#pad-pace','#pad-light','#pad-chum','#book','#shop','#pause'].map(q=>[q,area(document.querySelector(q))]),wide=Math.max(innerWidth,innerHeight),high=Math.min(innerWidth,innerHeight)
    all.forEach(([q,r],i)=>{
-    if(r.width<44||r.height<44||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)problems.push(q+' '+[r.left,r.top,r.width,r.height].map(Math.round))
+    if(r.width<44||r.height<44||r.left<0||r.top<0||r.right>wide+.5||r.bottom>high+.5)problems.push(q+' '+[r.left,r.top,r.width,r.height].map(Math.round))
     all.slice(i+1).forEach(([o,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)problems.push(q+' overlaps '+o)})})
+   if(view.blocks.length!==6)problems.push('controls the text must avoid: '+view.blocks.length)
    return {problems:[...new Set(problems)],small:[...new Set(small)]}
   })
   if(bad.problems.length)notes.push(name+' '+width+'x'+height+'\n   '+bad.problems.slice(0,14).join('\n   ')+(bad.problems.length>14?'\n   … '+bad.problems.length:''))
@@ -229,11 +236,27 @@ async function phoneScreens(){
  await f.tap('#pad-light');assert.equal(await p.evaluate(()=>sky.out<=0),true);await f.tap('#pad-chum');assert.equal(await p.evaluate(()=>data.chum),1)
  await p.evaluate(()=>{asleep=true});await f.down(2,ax,ay);assert.deepEqual(await p.evaluate(()=>[asleep,state]),[false,'ready']);await f.up(2)
  console.log('PASS phone: swipes, shake, two thumbs, lake touches, LIGHT, CHUM, waking')
- // Upright: the game waits and asks for a turn.
- await f.down(2,ax,ay);await p.setViewportSize({width:390,height:844});await p.waitForTimeout(150)
- const t0=await p.evaluate(()=>[upright,state,time,getComputedStyle(turnPage).display]);await shot(p,'phone-upright');await p.waitForTimeout(200)
- assert.deepEqual([t0[0],t0[1],t0[3],await p.evaluate(()=>time)],[true,'ready','grid',t0[2]]);await f.up(2)
- await p.setViewportSize({width:844,height:390});await p.waitForFunction(t=>time>t,t0[2])
+ // A turn the browser never announces is still noticed, both ways, and lets go of a cast.
+ await p.evaluate(()=>addEventListener('resize',e=>e.stopImmediatePropagation(),true))
+ await f.down(2,ax,ay);assert.equal(await p.evaluate(()=>state),'charge')
+ await p.setViewportSize({width:390,height:844});await p.waitForFunction(()=>tilted&&state==='ready',null,{timeout:2000});await f.up(2)
+ const t0=await p.evaluate(()=>time);await p.waitForFunction(t=>time>t+.2,t0,{timeout:3000});await shot(p,'phone-upright')
+ // Upright: both thumbs and swipes follow the sideways picture, and cards scroll with the finger.
+ {const [ux,uy]=await f.center('#pad-rod')
+  for(const [way,[dx,dy]] of Object.entries(moves)){
+   await pose(p,way);await f.down(1,ux,uy);for(let i=1;i<=4;i++)await f.move(1,ux-dx*i*10,uy-dy*i*10);await f.up(1);assert.equal(await result(p),0,'upright wrong way for '+way)
+   await pose(p,way);await f.down(1,ux,uy);for(let i=1;i<=4;i++)await f.move(1,ux+dx*i*10,uy+dy*i*10);await f.up(1);assert.equal(await result(p),1,'upright swipe '+way)}
+  await p.evaluate(()=>{reset();shop()});await f.down(4,400,300);for(let i=1;i<=6;i++)await f.move(4,400,300-i*25);await f.up(4)
+  assert.equal(await p.evaluate(()=>Math.round(panel.scrollTop)),150,'card scrolls');await f.tap('dialog footer button');await p.waitForFunction(()=>!panel.open,null,{timeout:2000})
+  // A swipe that starts on a price scrolls; it never buys.
+  await p.evaluate(()=>{data.coins=500;shop()});const bill=()=>p.evaluate(()=>JSON.stringify([data.coins,data.chum,data.odd.length,panel.querySelectorAll('.row').length])),before=await bill(),price=await f.center('dialog .row button >> nth=0')
+  for(const step of [3,4,5,12]){await p.evaluate(()=>{panel.scrollTop=0});await f.down(4,...price);for(let i=1;i<=3;i++)await f.move(4,price[0],price[1]-i*step);await f.up(4);await p.waitForTimeout(120)}
+  assert.equal(await bill(),before,'swipe on a price bought something');
+  // A tap with a slight wobble still buys.
+  await p.evaluate(()=>{panel.scrollTop=0});await f.down(4,...price);await f.move(4,price[0]+2,price[1]-3);await f.up(4);await p.waitForTimeout(150);assert.notEqual(await bill(),before,'tap on a price');await shot(p,'phone-upright-shop');await f.tap('dialog footer button');await p.waitForFunction(()=>!panel.open,null,{timeout:2000})
+  // The lantern sits where it is drawn.
+  const lamp=await p.evaluate(()=>{sky.out=0;const r=area(canvas);return [r.left+565*r.width/W,r.top+380*r.height/H]});await f.down(3,...lamp);await f.up(3);assert.equal(await p.evaluate(()=>sky.out>0),true,'lantern tap')}
+ await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>!tilted,null,{timeout:2000});await p.evaluate(()=>{sky.out=0;reset()})
  // A mouse brings the desktop game back, and a touch brings the controls back.
  await p.mouse.move(400,200);assert.deepEqual(await p.evaluate(()=>[phone,pad.hidden]),[false,true])
  await f.down(3,500,200);await f.up(3);assert.equal(await p.evaluate(()=>phone),true)
@@ -243,12 +266,13 @@ async function phoneScreens(){
   const real=lakeView;lakeView=()=>{const end=performance.now()+eval(cost);while(performance.now()<end);real()}
   const seen=[];for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,100));if(seen.at(-1)!==detail.level)seen.push(detail.level)}
   lakeView=real;return {seen,width:canvas.width,settled:detail.settled>0,grip:[Math.round(gripX),Math.round(gripY)]}},cost)
- const grip=await p.evaluate(()=>[Math.round(gripX),Math.round(gripY)])
+ // The boat sways the hand about 7 each way around this point, at any detail.
+ const grip=[405,378]
  const heavy=await slow('[45,30,8][detail.level]');await shot(p,'phone-lowdetail')
  assert.deepEqual(heavy.seen,[0,1,2]);assert.equal(heavy.width,Math.round(1672*.55))
  assert(Math.hypot(heavy.grip[0]-grip[0],heavy.grip[1]-grip[1])<12,'rod still in hand '+heavy.grip+' '+grip)
  const capped=await slow('30');assert.deepEqual(capped.seen,[0,1,2,0]);assert.equal(capped.width,1672);assert.equal(capped.settled,true)
- console.log('PASS phone: turn prompt, mouse takeover, slow phone lowers detail, battery saver keeps it')
+ console.log('PASS phone: unannounced turns, playing upright, mouse takeover, slow phone lowers detail, battery saver keeps it')
  const m=await (await p.request.get(home+'manifest.webmanifest')).json()
  for(const icon of m.icons)assert.equal((await p.request.get(home+icon.src)).status(),200)
  assert.equal((await p.request.get(home+'icon-180.png')).status(),200)
@@ -256,10 +280,10 @@ async function phoneScreens(){
 }
 
 // Play whole catches with thumbs alone, reading only what the screen shows.
-async function catches(list,tag){
- const p=await open(PHONE),f=await fingers(p),done=[]
+async function catches(list,tag,device=PHONE){
+ const p=await open(device),f=await fingers(p),done=[]
  await p.tap('#play');await p.waitForSelector('#pad-rod',{state:'visible'});await p.waitForTimeout(250)
- const [ax,ay]=await f.center('#pad-act'),rod=await p.locator('#pad-rod').boundingBox()
+ const [ax,ay]=await f.center('#pad-act'),rod=await f.box('#pad-rod')
  const rodAt=k=>[rod.x+rod.width/2,rod.y+rod.height*k]
  const reel=async on=>{if(on&&!f.has(2))await f.down(2,ax,ay);else if(!on&&f.has(2))await f.up(2)}
  const slide=async k=>{const [x,y]=rodAt(k);if(f.has(1))await f.move(1,x,y);else await f.down(1,x,y)}
@@ -334,7 +358,7 @@ async function catches(list,tag){
  assert.deepEqual(p.errors,[]);console.log('PASS touch only: '+done.join('; '))
 }
 
-const parts={mouse,phone:phoneScreens,fish1:()=>catches([0,1,5],'fish'),fish2:()=>catches([2,3,6],'fish'),fish3:()=>catches([4,7],'fish'),bosses1:()=>catches([18],'boss'),bosses2:()=>catches([19],'boss'),bosses3:()=>catches([20],'boss')}
+const parts={mouse,phone:phoneScreens,fish1:()=>catches([0,1,5],'fish'),fish2:()=>catches([2,3,6],'fish'),fish3:()=>catches([4,7],'fish'),bosses1:()=>catches([18],'boss'),bosses2:()=>catches([19],'boss'),bosses3:()=>catches([20],'boss'),upright:()=>catches([1,2,18],'upright',UPRIGHT)}
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/'
  browser=await chromium.launch({channel:'chrome',headless:true})

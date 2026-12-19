@@ -79,6 +79,7 @@ function severeStorm(){
  sky.severe=true;sky.target=1;sky.next=240+fx()*60;sky.bolt=Math.min(sky.bolt,6)
  sky.surgeGoal=0;sky.surgeClock=20+fx()*20;sky.surges=0
  if(calm())say('A SEVERE STORM IS COMING',2.4)
+ talk('storm')
  rumble()
 }
 // Downpour surges inside a severe storm: build for 30-50 s, ease for 25-45 s.

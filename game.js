@@ -31,8 +31,13 @@ const species=[
  // Bosses. Each crosses the lake as a huge shadow (giants.js).
  ['The Tollkeeper',180,1.3,4.6,.72,'#5c6c74','#a9b7b4'],
  ['Grandmother Coil',60,1.4,4.2,.6,'#848c5e','#d8d3a2'],
- ['The Lantern Eater',95,1.2,3.8,.72,'#6a6f48','#c7a24a']]
-const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14, KOI=15, SMALLMOUTH=16, PERCH=17, TOLL=18, COIL=19, EATER=20
+ ['The Lantern Eater',95,1.2,3.8,.72,'#6a6f48','#c7a24a'],
+ // Hidden. Each lives in one place you can row to (waters.js).
+ ['Tench',4.5,1.1,3,.56,'#6f7f3e','#c9a94a'],
+ ['Lake trout',22,1.5,3.4,.66,'#5f7482','#dfe8ea'],
+ ['Snapping turtle',16,1.3,2.5,.62,'#5d6b3c','#c9b678']]
+const REGULAR=8, LANTERN=8, STURGEON=9, CRAPPIE=10, BURBOT=11, EEL=12, GAR=13, BOWFIN=14, KOI=15, SMALLMOUTH=16, PERCH=17, TOLL=18, COIL=19, EATER=20, TENCH=21, LAKER=22, TURTLE=23
+function isGiant(f){return f>=TOLL&&f<=EATER}
 // Legendary individuals. Each one has a trick the ordinary fish never use.
 const bosses=[
  {fish:1,name:'Ghostgill',trick:'VANISHES ON RUNS, LEAPS TWICE'},
@@ -67,7 +72,7 @@ const unlockNews={
  7:'On fast, hold and sweep the rod high and low. At the boat it circles: trace the figure eight before you can net it.'}
 const trophyNames=['Caught','Trophy weight','A grade'], trophyCoins=[40,80,120]
 const lures={red:['Red & cream',0,'#ff7354','#ffedc7'],chartreuse:['Chartreuse',200,'#c8f04a','#2d4a1c'],pearl:['Pearl',300,'#f2eee2','#7f9fb8'],firetiger:['Firetiger',400,'#ff9a2e','#3f7a2a']}
-const lamps={amber:['Amber glass',0,'#ff8b23','#ffac45'],rose:['Rose glass',350,'#ff5f86','#ff9ab0'],moon:['Moon glass',450,'#7fc8ff','#bfe6ff'],ember:['Ember glass',500,'#ff4a1c','#ff8a4a'],ruth:['Ruth’s lantern',0,'#ffd27a','#fff2cf']}
+const lamps={amber:['Amber glass',0,'#ff8b23','#ffac45'],rose:['Rose glass',350,'#ff5f86','#ff9ab0'],moon:['Moon glass',450,'#7fc8ff','#bfe6ff'],ember:['Ember glass',500,'#ff4a1c','#ff8a4a'],ruth:['Ruth’s lantern',0,'#ffd27a','#fff2cf'],dawn:['First light',0,'#ff9f8a','#ffe3c8']}
 const oddities=[
  ['Old boot','Size eleven. Still laced.'],
  ['Rusty tackle box','Inside: one dry match and a photo of a very large fish.'],
@@ -158,8 +163,8 @@ function reset(){
  enter('ready');spotX=950+rand()*500;spotY=300+rand()*340;rod=0;power=0
 }
 function lose(reason,tip){
- if(fish>=TOLL)giantLost()
- data.streak=0;data.tonight.lost++;save();enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
+ if(isGiant(fish))giantLost()
+ data.streak=0;data.tonight.lost++;save();talk('lose');enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
 }
 function press(){
  if(scene){sceneNext();return}
@@ -203,7 +208,7 @@ function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
 // The middle 18 of the 32 gauge segments are gold, or the middle 12 for rare fish.
 function inGold(k){const wide=charmOn('cork')?1:0;return rare()&&!guided?k>=(10-wide)/32&&k<(22+wide)/32:k>=(7-wide)/32&&k<(25+wide)/32}
 function netSpeed(){return guided?2:rare()?4.6:3.7}
-function biteWindow(){return (guided?3:fish>=TOLL?1.8:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2])+(charmOn('bell')?.25:0)}
+function biteWindow(){return (guided?3:isGiant(fish)?1.8:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2])+(charmOn('bell')?.25:0)}
 function fight(dt){
  // Slow the lesson's counter window without ever stopping flight or line physics.
  if(guided && phase==='run' && !counter)dt*=.58
@@ -228,6 +233,8 @@ function fight(dt){
  if(fish===SMALLMOUTH&&bowToJump(dt))return lose('THREW THE HOOK','BOW TO THE JUMP  /  LET GO WHILE IT LEAPS')
  if(fish===BURBOT)burbotStill(dt)
  if(fish===BOWFIN)bowfinStep(dt)
+ if(fish===TENCH)extra+=tenchDig(dt)
+ if(fish===LAKER)extra+=lakerLead(dt)
  if(giant){extra+=giantStep(dt);if(state!=='fight')return}
  // Stormcaller: each thunderclap jolts the line. Holding through it overloads the rod.
  if(swim.jolt>0){swim.jolt-=dt;extra+=held?4:.35}
@@ -259,7 +266,7 @@ function fight(dt){
   if(swim.slackAir>.3)return lose('HOOK THROWN','KEEP IT TIGHT IN THE AIR')
  }
  if(tension>.2&&!giant)energy=clamp(energy-dt*tension*(.135+Number(opposed&&running)*.14)*(boss>=0?.72:1))
- let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)*gulpGain()*giantGain()/(1+.055*Math.min(fish,5)+.12*weight/max)
+ let gain=(held&&tension>.12&&!swim.snag?1:0)*(84+data.gear[1]*9)*(1.38-energy*.69)*(perfect?1.09:1)*gulpGain()*giantGain()*waterGain()/(1+.055*Math.min(fish,5)+.12*weight/max)
  swimDistance(dt,pull,gain)
  // A boss will not come to the boat until it is beaten, and stays in view.
  if(giant)dist=clamp(dist,giant.hp>0?150:0,600)
@@ -402,7 +409,7 @@ function land(){
  const score=Math.round(50+15*accurate+15*perfect+Math.min(20,counters*10)-mistakes*15)
  const grade=s=>s>=99?'S+':s>=90?'S':s>=75?'A':s>=60?'B':s>=45?'C':'D'
  data.streak++;data.best=Math.max(data.best,data.streak)
- let coins=Math.round((24+(fish>=TOLL?40:weight)*6+score*.4)*(1+Math.min(10,data.streak-1)*.1))
+ let coins=Math.round((24+(isGiant(fish)?40:weight)*6+score*.4)*(1+Math.min(10,data.streak-1)*.1))
  const before=species.map((_,i)=>unlocked(i)), extras=[]
  data.records[name]={n:r.n+1,kg:Math.max(weight,r.kg),score:Math.max(score,r.score),grade:grade(Math.max(score,r.score))}
  if(fish<REGULAR){
@@ -418,7 +425,7 @@ function land(){
   data.bosses[b.name]=Math.max(weight,data.bosses[b.name]||0)
   coins+=first?300:100;extras.unshift('LEGEND LANDED · '+b.name+' (+'+(first?300:100)+')')
  }
- if(fish>=TOLL)coins+=giantWon(extras)
+ if(isGiant(fish))coins+=giantWon(extras)
  if(fish===LANTERN)egg('lantern')
  if(fish===STURGEON)egg('sturgeon')
  if(fish>=CRAPPIE&&fish<=EEL)egg('blackout')
@@ -427,10 +434,11 @@ function land(){
  coins=nightCatch(coins,score,extras);storyCatch(extras)
  data.coins+=coins
  save()
+ talk(!r.n?'new':data.streak%5===0?'streak':'')
  let news=''
  species.forEach((s,i)=>{if(!before[i]&&unlocked(i))news+='<p><b>New fish in the lake: '+s[0]+'.</b> '+unlockNews[i]+'</p>'})
  if(master()&&!data.master){data.master=true;save();news+='<p><b>★ MASTER ANGLER.</b> Every trophy in the lake is yours.</p>';titleStar()}
- const title=(boss>=0||fish>=TOLL?'★ ':'')+fishName()+' · '+weight+' kg'
+ const title=(boss>=0||isGiant(fish)?'★ ':'')+fishName()+' · '+weight+' kg'
  modal(title,'<small>'+(weight>r.kg?'PERSONAL BEST  /  ':'')+'GRADE '+grade(score)+'  /  +'+coins+' coins</small>'+(extras.length?'<small>'+extras.join('<br>')+'</small>':'')+'<p>'+(accurate?'Perfect cast':'Standard cast')+' · '+(perfect?'Perfect hook':'Good hook')+'<br>'+counters+(fish===5?' pumps':' counters')+' · '+fightTime.toFixed(1)+' seconds</p>'+news+'Streak × '+data.streak+' &nbsp; Best × '+data.best,[['Cast again',closePanel],['Tackle shop',shop]])
 }
 function stars(name){
@@ -454,7 +462,7 @@ function book(){
   [BOWFIN,'◎','Takes a paused lure on dry nights. Reel hard while it gulps air.'],
   [KOI,'✦','Rose at 4:44 while the lantern was dark. Nobody believes you.'],
   [SMALLMOUTH,'◎','Holds tight to the far rocks. Let go while it leaps: bow to the jump.'],
-  [PERCH,'◎','Travels in schools. Cast back to the same water quickly for more. Best school: '+(data.school||1)+'.']].forEach(([i,mark,text])=>{
+  [PERCH,'◎','Travels in schools. Cast back to the same water quickly for more. Best school: '+(data.school||1)+'.'],...waterJournal()].forEach(([i,mark,text])=>{
   const r=data.records[species[i][0]]
   if(r)rows.push('<div class="row"><div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
  })
@@ -471,7 +479,7 @@ function shop(){
   let n=data.gear[i],cost=90*(n+1)
   return '<div class="row"><div class="item"><img alt="" src="'+icon(['spool','reel','hook'][i])+'"><div>'+name+' '+n+'/3<small>'+['More snap protection','Faster retrieve','Longer bite window'][i]+'</small></div></div><button '+(n===3||data.coins<cost||state==='fight'?'disabled':'')+'>'+(n===3?'MAX':cost+' coins')+'</button></div>'
  })
- const looks=[['lure',lures],['lamp',lamps]].flatMap(([slot,set])=>Object.entries(set).filter(([id])=>id!=='ruth'||data.owned.includes('ruth')).map(([id,[name,cost]])=>{
+ const looks=[['lure',lures],['lamp',lamps]].flatMap(([slot,set])=>Object.entries(set).filter(([id])=>id!=='ruth'&&id!=='dawn'||data.owned.includes(id)).map(([id,[name,cost]])=>{
   const owned=data.owned.includes(id),using=data[slot]===id
   return '<div class="row"><div class="item"><img alt="" src="'+icon(slot,id)+'"><div>'+name+'<small>'+(slot==='lure'?'Lure paint':'Lantern glass')+' · looks only</small></div></div><button data-slot="'+slot+'" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
  }))

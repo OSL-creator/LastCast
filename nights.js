@@ -79,11 +79,11 @@ function nightCatch(coins,score,extras){
   if(isDone(r)){const pay=requestKinds[r.t].pay;coins+=pay;extras.push('REQUEST DONE · '+requestKinds[r.t].text(r)+' (+'+pay+')')}
  }
  if(!was&&data.req.every(isDone)){coins+=ALL_DONE;extras.push('ALL THREE REQUESTS (+'+ALL_DONE+')');egg('board')}
- const before=rankAt(data.xp);data.xp+=Math.round(15+score*.25+(boss>=0?40:0)+(fish>=TOLL?80:0))
+ const before=rankAt(data.xp);data.xp+=Math.round(15+score*.25+(boss>=0?40:0)+(isGiant(fish)?80:0))
  const now=rankAt(data.xp)
  if(now>before){const pay=50*now;coins+=pay;extras.push('RANK UP · '+rankName(now)+' (+'+pay+')')}
  t.fish++;t.kg=+(t.kg+weight).toFixed(2);t.coins+=coins
- if(boss>=0||fish>=TOLL)t.names++
+ if(boss>=0||isGiant(fish))t.names++
  if(weight>t.bestKg){t.bestKg=weight;t.best=fishName()}
  data.log.fish++;data.log.kg=+(data.log.kg+weight).toFixed(1)
  return coins
@@ -101,9 +101,10 @@ function rankLine(){
 }
 function tonight(){
  const t=data.tonight,busy=state!=='ready'&&state!=='wait'
- modal('Night '+data.night+' · '+mood()[0],'<p>'+mood()[1]+'</p>'+storyCard()+'<h3>Requests</h3>'+requestRows()+'<small>All three pay '+ALL_DONE+' coins more.</small><h3>So far tonight</h3><p>'+
+ modal('Night '+data.night+' · '+mood()[0],'<p>'+mood()[1]+'</p>'+storyCard()+waterRows()+'<h3>Requests</h3>'+requestRows()+'<small>All three pay '+ALL_DONE+' coins more.</small><h3>So far tonight</h3><p>'+
   t.fish+' fish · '+t.kg.toFixed(1)+' kg · '+t.coins+' coins'+(t.best?'<br>Best: '+t.best+', '+t.bestKg+' kg':'')+'</p>'+rankLine(),
   [['Back',closePanel],...(busy?[]:[storyToggle(),['End the night',endNight]])])
+ waterButtons()
 }
 // The dawn summary. It can be called early, but only staying up pays for the sunrise.
 const dawnLines=[
@@ -113,7 +114,7 @@ const dawnLines=[
 function endNight(){
  const t=data.tonight,up=time>=DAWN_TIME,done=data.req.filter(isDone).length
  modal((up?'Dawn':'Turning in')+' · Night '+data.night,
-  '<p><i>'+(up?dawnLines[data.night%dawnLines.length]:chapterClosed()?'Chapter '+(data.story.ch+1)+' of '+chapters.length+' is behind you.':'You row home before the light.')+'</i></p>'+
+  '<p><i>'+(up?dawnLines[data.night%dawnLines.length]:chapterClosed()?'Chapter '+chapterCount()+' is behind you.':'You row home before the light.')+'</i></p>'+
   '<div class="row"><div>Fish landed</div><small>'+t.fish+(t.lost?' · '+t.lost+' got away':'')+'</small></div>'+
   '<div class="row"><div>Total weight</div><small>'+t.kg.toFixed(1)+' kg</small></div>'+
   (t.best?'<div class="row"><div>Best catch</div><small>'+t.best+' · '+t.bestKg+' kg</small></div>':'')+
@@ -130,7 +131,7 @@ function nextNight(){
  data.night++;data.tonight=freshTally();data.req=newRequests();data.clock=0
  startClock(0);storyTurn();save();reset();chord(196,294,392)
  const ch=storyOn()&&data.story.b===0&&data.story.n===0?chapters[data.story.ch]:null
- if(ch&&ch.open){closePanel();playScene(scenes.open[data.story.ch](),storyTitle);return}
+ if(ch&&ch.open){closePanel();playScene(openScene()(),storyTitle);return}
  modal('Night '+data.night+' · '+mood()[0],'<p>'+mood()[1]+'</p><h3>Requests</h3>'+requestRows()+'<small>All three pay '+ALL_DONE+' coins more.</small>',[['Start fishing',closePanel]])
 }
 // Put the clock at a time of night, with the weather a night has by then.
@@ -144,7 +145,7 @@ function startClock(t){
 let clockSave=0
 function heavier(w){return +(wishWeight(w)*moodGain('heavy')).toFixed(2)}
 function nightStep(dt){
- storyStep(dt)
+ storyStep(dt);talkStep(dt)
  if((clockSave+=dt)>10){clockSave=0;saveClock()}
  // Full daylight: the summary opens by itself between casts, once.
  if(!dawnShown&&time>DAWN_TIME+200&&state==='ready'&&age>2&&!floats.length&&!panel.open&&!radio&&!radioQueue.length&&!beat()){dawnShown=true;endNight()}

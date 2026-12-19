@@ -25,7 +25,7 @@ function roomFor(way){
 // move the hand has no room for is left out.
 function askMove(){
  const r=askRoll(),shaker=fish===2||fish===7||fish===EATER
- ask=guided||r<.42?plainAsk():r<(shaker?.6:.64)?'left':r<(shaker?.74:.86)?'right':'shake'
+ ask=fish===TURTLE?'shake':guided||r<.42?plainAsk():r<(shaker?.6:.64)?'left':r<(shaker?.74:.86)?'right':'shake'
  if(!roomFor(ask))ask=['left','right',plainAsk()].find(roomFor)||'shake'
  swingReset()
 }

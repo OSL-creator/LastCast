@@ -55,7 +55,7 @@ function shootLake(k,from,to,extra){
  c.translate(W/2,H/2);c.scale(z,z);c.translate(-clamp(u,hw,W-hw),-clamp(v,hh,H-hh))
  // The rod finds the angler's hand through this camera.
  const was=state;state='title';sceneCam=c.getTransform()
- try{lakeView();homeDraw();tackle();skyDraw();if(extra)extra()}finally{state=was;sceneCam=null}
+ try{lakeView();homeDraw();lightsDraw();tackle();waterFront();skyDraw();if(extra)extra()}finally{state=was;sceneCam=null}
 }
 function night(top='#0a1a28',low='#123245'){
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,low);c.fillStyle=g;c.fillRect(0,0,W,H)
@@ -122,7 +122,8 @@ const places={
   // The window.
   const lit=s.lit?1:0;box(1130,250,300,260,'#0b0807');box(1142,262,276,236,lit?'#ffb85c':'#0c151b');if(lit){glow(1280,380,420,'#ffac4588');c.fillStyle='#fff1c4';c.fillRect(1262,400,14,40)}else{c.globalAlpha=.2;line(1160,480,1250,270,'#b5d6e4',12);c.globalAlpha=1}
   box(1274,262,12,236,'#2a1e16');box(1142,374,276,12,'#2a1e16')
-  if(s.cups){c.translate(0,-110);box(360,800,900,200,day?'#8f7a62':'#2a2420');box(360,800,900,10,'#d2b48c');for(const [u,f] of [[560,1],[690,0]]){box(u-4,736,68,68,'#2a1a12');box(u,740,60,60,'#e9dcc2');box(u,740,60,9,f?'#5a3118':'#b9a98c');box(u+60,752,16,28,'#e9dcc2');box(u+60,758,8,16,'#8f7a62');if(f)for(let j=0;j<3;j++){const q=(t*.4+j/3)%1;c.globalAlpha=(1-q)*.5;c.fillStyle='#fff';c.beginPath();c.arc(u+30+Math.sin(q*5+j)*10,730-q*90,6+q*15,0,PI*2);c.fill()}c.globalAlpha=1}}
+  if(s.cups){c.translate(0,-110);box(360,800,900,200,day?'#8f7a62':'#2a2420');box(360,800,900,10,'#d2b48c');for(const [u,f] of [[560,1],[690,0]]){box(u-4,736,68,68,'#2a1a12');box(u,740,60,60,'#e9dcc2');box(u,740,60,9,f?'#5a3118':'#b9a98c');box(u+60,752,16,28,'#e9dcc2');box(u+60,758,8,16,'#8f7a62');if(f)for(let j=0;j<3;j++){const q=(t*.4+j/3)%1;c.globalAlpha=(1-q)*.5;c.fillStyle='#fff';c.beginPath();c.arc(u+30+Math.sin(q*5+j)*10,730-q*90,6+q*15,0,PI*2);c.fill()}c.globalAlpha=1}
+   if(s.cups===3){box(816,736,68,68,'#2a1a12');box(820,740,60,60,'#c9d6c4');box(820,740,60,9,'#5a3118');box(880,752,16,28,'#c9d6c4');box(880,758,8,16,'#2a2420')}}
   c.restore();if(!day)drizzle(50)
  },
  // The radio on the seat.
@@ -196,6 +197,25 @@ const scenes={
  [COIL]:()=>[{at:'deep',fish:COIL,text:'She is longer than the boat. She is longer than the dock.',sound:low},V({at:'deep',fish:COIL,text:'“Don’t let her get a loop on you. She got one on me.”'})],
  [EATER]:()=>[{at:'deep',fish:EATER,text:'It has come up under the light, to look at it.',sound:low},V({at:'deep',fish:EATER,dark:1,text:'“I saw its teeth. And then I didn’t see anything.”'})],
  boat:()=>[L([1000,230,1.8],[930,190,3.4],'There is a woman in the other boat. She is holding a radio to her mouth.',{sound:static_,home:.45}),V({at:'radio',hum:1,text:'“She’s saying everything I’m saying.”'}),L([900,200,2.6],[520,330,1.5],'Nobody says anything for a while. The lantern does not go out.',{home:.45})],
+ // Part two.
+ open2:[
+  ()=>[L([1000,300,1.3],[1180,250,2.2],'There is a light in the reeds that was not there yesterday.',{water:'reeds',pip:1}),L([1180,250,2.2],[1200,250,2.8],'It is going round in small, worried circles.',{water:'reeds',pip:1})],
+  ()=>[{at:'dock',has:['bell','rope','light'],text:'Pip’s oar is missing. There are bite marks on the boat.',sound:knock},L([1100,520,1.5],[1150,560,2],'Pip has drawn you a picture of the suspect. It is mostly mouth.',{water:'reeds'})],
+  ()=>[{at:'radio',text:'The radio is quiet. In the kitchen, Ruth has stopped buttering toast.'},L([1180,250,2.2],[1000,300,1.2],'There is no light in the reeds tonight.',{water:'reeds',sound:low})],
+  ()=>[{at:'door',blue:1,lit:1,text:'There is a notice on the blue door, in eleven kinds of handwriting, all of them Pip’s.'},{at:'door',blue:1,lit:1,text:'“TONIGHT. BRING A LANTERN. BRING TOAST.”',sound:()=>chord(330,392,494)}]],
+ close2:[
+  ()=>[{at:'dock',has:['bell','rope','light'],text:'Two boats at the dock tonight. Pip has tied theirs up with eleven knots.'},V({at:'door',blue:1,lit:1,cups:1,text:'“They’ll be back,” says Ruth. “The ones who talk to themselves always come back.”'})],
+  ()=>[{at:'dock',has:['bell','rope','light'],dry:1,text:'The oar is on the dock. Beside it, very neatly, is one small fish.'}],
+  ()=>[{at:'door',blue:1,lit:1,cups:3,text:'Three cups on the step tonight.'},V({at:'door',blue:1,lit:1,cups:3,text:'“Somebody came out for me, once,” says Ruth. “It’s only fair.”'})],
+  null],
+ eater2:()=>[{at:'deep',fish:EATER,dark:1,text:'It has found a smaller light than yours.',sound:low},{at:'deep',fish:EATER,text:'“Over here,” you say, to something that cannot hear you. “Look over here.”'}],
+ ending2:()=>[
+  L([836,300,1.1],[836,230,1.5],'You count forty lanterns, lose your place, and start again.',{lights:40,sound:()=>chord(262,330,392,523)}),
+  V(L([520,180,2.2],[700,200,1.8],'“I kept one light going for a long time,” says Ruth, “so somebody could find their way in.”',{lights:40})),
+  V(L([1100,200,2.2],[836,300,1.1],'“I never thought what it would look like if they all did.”',{lights:40})),
+  {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'In the morning there are nine boats at the dock, and wet footprints, and no toast left anywhere.',sound:bellRing},
+  {at:'radio',hum:1,text:'On the seat, the radio clicks. “Hello?” says somebody you have never met. “Is this thing on?”',sound:static_},
+  {at:'dawn',from:[430,380,2.2],to:[836,470,1],lights:12,text:'You pick it up.',sound:()=>chord(392,523,659,784),len:7}],
  ending:()=>[
   {at:'dawn',text:'The radio clicks, and then it is only a radio.',sound:static_},
   {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'You row in with the sun on your back. A second boat is tied at the dock, with forty feet of dry rope, in a very neat bow.',sound:bellRing},

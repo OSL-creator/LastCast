@@ -11,6 +11,7 @@ function settings(){
  modal('Settings',
   row('volume','Volume','How loud the lake is.',Math.round((data.volume||1)*100)+'%')+
   row('tapReel','Reeling','Hold the button down, or tap once to start and again to stop.',data.tapReel?'Tap':'Hold')+
+  row('hush','Radio company','Somebody says something now and then. The story always speaks.',data.hush?'Off':'On')+
   row('calm','Calm picture','No screen shake and much softer lightning.',data.calm?'On':'Off')+
   (phone&&navigator.vibrate?row('noBuzz','Buzz','A short buzz when a fish bites.',data.noBuzz?'Off':'On'):'')+
   row('backup','Save code','Keep a copy of your save, or move it to another device.','Open')+

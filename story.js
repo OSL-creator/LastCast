@@ -106,20 +106,105 @@ const chapters=[
     say:['3:33. I’m turning her round.','There’s the bell. Keep it ringing. I can steer by that.','There’s the gate. I always went through it. Not this time.','I can feel the rope.']},
    {goal:'Stay till dawn',hint:'Nothing left to do. Watch the sky',hold:[298.5,400],start:()=>{sky.severe=false;sky.target=0;sky.next=600;homeBoat=1},done:()=>dawn()>.45,
     say:['Look at that. I’d forgotten it comes up over the right-hand cabin.','Don’t say anything for a minute.','…','Put the kettle on, would you? I’ll be right behind you.']}],
-  end:[]}]
-const endCard='<p>That was the story of Last Cast.</p><p>The lake stays open. Nights go on, with new requests, every fish and every shadow you have met.</p><p><b>+1000 coins and Ruth’s lantern glass.</b></p><p><i>Thank you for staying till dawn.</i></p>'
+  end:[],final:'ending'}]
+const endCard='<p>That was Ruth’s story. Yours has more nights in it.</p><p>The lake stays open, with every fish and every shadow you have met. And tomorrow there is a new light on the water.</p><p><b>+1000 coins and Ruth’s lantern glass.</b></p><p><i>Thank you for staying till dawn.</i></p>'
+
+// Part two. There is somebody new on the lake, and this time the lantern is yours.
+const P=text=>({who:'PIP',text}),R=text=>({who:'RUTH',text})
+const said=id=>data.story.said&&data.story.said[id]
+const endCard2='<p>That was the story of Last Cast.</p><p>Nights go on. From now on there are always a few other lanterns out there with you.</p><p><b>+1500 coins and the First light lantern glass.</b></p><p><i>Thank you for keeping the light on.</i></p>'
+chapters.push(
+ {title:'Somebody New',open:' ',past:'A stranger called Pip was rowing in circles in the reeds. You showed them how to cast.',
+  beats:[
+   {goal:'Row to the reed bed',hint:key1('Press N, then ROW','Tap the list button, then ROW'),done:()=>water()==='reeds',
+    say:[P('…hello? Is this thing on?'),P('I bought this boat yesterday. I think it only turns left.'),R('Oh, that takes me back. Go and fetch them, would you? I’ll do the toast.')]},
+   {goal:'Land a tench',hint:'Slow or still lure. When it digs for the weed, keep reeling',fish:21,need:1,water:'reeds',odds:.8,
+    say:[P('You came! Are you the lake? No. Sorry. I’m nervous.'),P('Show me one. I’ll watch your hands.')]},
+   {goal:'Answer Pip',hint:'Pip wants to know something',say:[P('Can I ask you something?')],
+    ask:{id:'scared',q:'How do you sit out here at night and not be scared?',a:[['Keep the lantern lit',[P('Lantern. Lit. I’m writing that down.')]],['You are. You stay anyway',[P('Oh. …That’s better than what I had.')]]]}},
+   {goal:'Land a fish from a gold cast',hint:key1('Let go as the marker crosses the gold ring','Let go of CAST as the marker crosses the ring'),need:1,only:()=>accurate,
+    say:[P('Do the throw again, but slowly.'),P('…Slower than that.')]}],
+  end:[P('I got one! I GOT one! It’s a stick. It’s MY stick.'),R('Bring them in. The kettle’s on.')]},
+
+ {title:'The Old Gentleman',open:' ',past:'Something in the reeds had eaten Pip’s oar. You got it back, after some discussion.',
+  beats:[
+   {goal:'Land fish at the reed bed',hint:'Anything will do. Make some noise',need:3,water:'reeds',
+    say:[P('Something ate my oar. It looked me in the eye and ate my oar.'),R('That’ll be the old gentleman. He was in those reeds before I was.'),R('Catch a few by the lilies. He’ll come to see who’s making the noise.')]},
+   {goal:'Land the snapping turtle',hint:key1('Any lure. Every time he pulls, shake the mouse','Any lure. Every time he pulls, shake your thumb'),fish:23,need:1,water:'reeds',odds:.85,
+    say:[P('That’s him. THAT’S HIM. He’s got my oar!')]},
+   {goal:'Answer Pip',hint:'Pip has a question about the turtle',say:[P('He’s so cross. I love him.')],
+    ask:{id:'turtle',q:'Do we get to keep him?',a:[['He keeps us',[P('That’s so wise. I’m going to say it to everyone.')]],['Give him the oar',[P('Really? …Look at his face. Look how happy he is.')]]]}},
+   {goal:'Land one more, for the old gentleman’s supper',hint:'Any fish, anywhere',need:1,
+    say:[R('He’ll want paying. One fish. It doesn’t have to be a good one.')]}],
+  end:[R('He bit me once. Now we send each other cards.')]},
+
+ {title:'Past the Buoy',open:' ',past:'Pip rowed out too far, and the thing in the deep found their lantern. You were the light they steered by.',
+  beats:[
+   {goal:'Row to the drop-off',hint:key1('Press N, then ROW','Tap the list button, then ROW'),done:()=>water()==='drop',
+    say:[R('Pip’s gone out past the buoy. I told them about the big trout.'),R('I should have told them about the rest.'),P('Hi! It’s really deep here. Can anyone else hear a bell?')]},
+   {goal:'Land a lake trout',hint:'Steady or fast lure. Keep the rod in the gold band',fish:22,need:1,water:'drop',odds:.8,
+    say:[P('Something’s been swimming under me for about a minute. It’s still going.'),R('Stay near them. Fish, if it keeps your hands busy. Fish calmly.')]},
+   {goal:'Beat the Lantern Eater',hint:key1('Cast at the shadow. When it goes dark, press L, then reel','Cast at the shadow. When it goes dark, tap LIGHT, then reel'),fish:EATER,need:1,boss:EATER,scene:'eater2',
+    say:[P('My lantern’s gone. My lantern’s gone. My lantern’s gone.'),R('It’s under them. Cast at it. Let it have a look at yours instead.')]},
+   {goal:'Keep the lantern lit. Pip is rowing to you',hint:'Watch the far water',start:()=>{if(sky.out>0)relight();homeBoat=.001},done:()=>homeBoat>=1&&sky.out<=0,
+    say:[R('Pip. Listen. Look for the light. There’s always one.'),P('I see it. I see you.'),P('I’m only turning left, but I’m coming.')]}],
+  end:()=>[P(said('scared')===1?'I was scared. I stayed anyway. Like you said.':'I just kept looking for the lantern. Like you said.'),R('Home, the pair of you. Now, please.')]},
+
+ {title:'Every Light on the Lake',open:' ',past:'Pip told three people, and they told everyone. The whole lake lit up.',final:'ending2',
+  beats:[
+   {goal:'Land a fish at the reed bed',hint:'Any fish',need:1,water:'reeds',
+    say:[P('It’s tonight! I told three people. They told everyone.'),R('One fish from each water. That’s how we used to open the season. Reeds first.')]},
+   {goal:'Land a fish at the drop-off',hint:'Any fish',need:1,water:'drop',
+    say:[P('There’s six of them! Six boats! One of them’s a bathtub!'),R('That’ll be Harold.')]},
+   {goal:'Land a fish in open water',hint:'Any fish',need:1,water:'open',
+    say:[R('Look at them all. I haven’t seen it like this since…'),R('No. I’ve never seen it like this.')]},
+   {goal:'Stay till dawn, with everyone',hint:'Nothing left to do. Look at the lights',hold:[297.5,400],start:()=>{sky.severe=false;sky.target=0;sky.next=600},done:()=>dawn()>.45,
+    say:()=>[P('Does everybody have to go home when it gets light?'),R('Everybody does. That’s what makes it a visit.'),P(said('turtle')===0?'“He keeps us.” I told everyone you said it.':'I brought the old gentleman some toast. He ate the plate.')]}],
+  end:[]})
+
+// The other lanterns out on the water: Pip's, and in the end everyone's.
+function pipOut(){
+ if(scene)return !!scene.shots[scene.i].pip
+ const s=data.story
+ return storyOn()&&s.ch>=8&&!(s.ch===10&&s.b>=2)
+}
+function lightCount(){
+ if(scene)return scene.shots[scene.i].lights||0
+ const s=data.story
+ return s.ch===11?s.off?0:[2,7,18,40,40][s.b]:s.ch>11?7+data.night%6:0
+}
+function lanternBoat(u,v,z,warm){
+ c.save();c.translate(u,v+Math.sin(time*1.1+u)*1.2*z);c.scale(z,z)
+ c.fillStyle='#08131a';c.beginPath();c.moveTo(-26,-4);c.quadraticCurveTo(0,9,26,-5);c.lineTo(19,4);c.quadraticCurveTo(0,10,-19,4);c.fill()
+ c.beginPath();c.ellipse(4,-11,5,8,0,0,PI*2);c.fill();c.beginPath();c.arc(4,-21,4,0,PI*2);c.fill()
+ c.globalCompositeOperation='lighter';glow(-16,-11,26,warm+'aa');c.fillStyle='#fff0cc';c.fillRect(-18,-14,4,6)
+ for(let i=0;i<5;i++){c.globalAlpha=.4*(1-i/5);c.fillStyle=warm;c.fillRect(-21+Math.sin(time*2+i+u)*3,7+i*6,10,2)}
+ c.restore()
+}
+function lightsDraw(){
+ const n=lightCount(),warms=['#ffac45','#ffc46a','#ff8f5a','#ffd9a0','#a9e0ff']
+ for(let i=0;i<n;i++)lanternBoat(690+hash(i,101)*940,168+hash(i,102)*66,.34+hash(i,102)*.5,warms[i%5])
+ if(!pipOut())return
+ // Pip only turns left.
+ const turns=scene||data.story.ch===8&&data.story.b<2,a=-time*.5
+ lanternBoat(1190+(turns?Math.cos(a)*46:0),250+(turns?Math.sin(a)*9:0),.95,'#f09a6a')
+}
 
 // Progress is saved as chapter, beat and count.
 function storyData(){if(!data.story||!(data.story.ch>=0))data.story={ch:0,b:0,n:0,off:false}}
 storyData();nightData()
-let homeBoat=0,radio=null,radioQueue=[],begun='',fadeT=0,fadeTo=null,turnIn=false,asked=false,shownBoss=''
+let fadeDo=null,askWait=0,homeBoat=0,radio=null,radioQueue=[],begun='',fadeT=0,fadeTo=null,turnIn=false,asked=false,shownBoss=''
 function storyOn(){return !data.story.off&&data.story.ch<chapters.length}
 function beat(){return storyOn()?chapters[data.story.ch].beats[data.story.b]||null:null}
 function storyWants(f){const b=beat();return !!b&&b.fish===f}
+function chapterCount(){const n=data.story.ch;return n<8?(n+1)+' of 8':n-7+' of '+(chapters.length-8)+', part two'}
+function openScene(){const n=data.story.ch;return n<8?scenes.open[n]:scenes.open2[n-8]}
+function closeScene(){const n=data.story.ch;return n<8?scenes.close[n]:scenes.close2[n-8]}
 // The lake helps with fish that are otherwise a matter of luck.
 function storyFish(f){
  const b=beat()
  if(!b||!b.odds||f===LANTERN||f===b.fish)return f
+ if(b.water&&water()!==b.water)return f
  if(b.hold&&!blackout()||b.storm&&!sky.severe)return f
  return fx()<b.odds?b.fish:f
 }
@@ -129,7 +214,7 @@ function storyTitle(){
 function hear(lines){radioQueue.push(...lines)}
 function storyCatch(extras){
  const b=beat()
- if(!b||!b.need||b.fish!==undefined&&b.fish!==fish)return
+ if(!b||!b.need||b.fish!==undefined&&b.fish!==fish||b.water&&b.water!==water()||b.only&&!b.only())return
  data.story.n++
  if(data.story.n>=b.need){extras.unshift('STORY · '+b.goal.toUpperCase());beatDone()}
  save()
@@ -137,13 +222,14 @@ function storyCatch(extras){
 function beatDone(){
  const s=data.story,ch=chapters[s.ch]
  s.b++;s.n=0;radio=null;radioQueue=[];chord(392,494,587)
- if(s.b>=ch.beats.length){hear(ch.end);turnIn=true}
+ if(s.b>=ch.beats.length){hear(typeof ch.end==='function'?ch.end():ch.end);turnIn=true}
  save()
 }
 function clockTo(min){fadeT=1.6;fadeTo=min}
 function storyStep(dt){
  if(fadeT>0){
   const was=fadeT;fadeT-=dt
+  if(was>.8&&fadeT<=.8&&fadeDo){const go=fadeDo;fadeDo=null;go()}
   if(was>.8&&fadeT<=.8&&fadeTo!==null){time=(fadeTo-102)*12;sky.night=Math.max(sky.night,Math.min(1500,time));fadeTo=null;trail=[];ghost.gone=ghost.rang=false}
  }
  if(homeBoat>0&&homeBoat<1)homeBoat=Math.min(1,homeBoat+dt/32)
@@ -154,48 +240,59 @@ function storyStep(dt){
  if(!b||!b.boss)shadow.next=Math.max(shadow.next,60)
  if(!b){
   if(!turnIn&&!asked)turnIn=true
-  if(turnIn&&quiet&&age>1.2&&!panel.open){turnIn=false;dawnShown=true;if(s.ch===chapters.length-1)playScene(scenes.ending(),storyEnding);else{asked=true;playScene(scenes.close[s.ch](),endNight)}}
+  if(turnIn&&quiet&&age>1.2&&!panel.open){turnIn=false;dawnShown=true;if(chapters[s.ch].final)playScene(scenes[chapters[s.ch].final](),()=>storyEnding(s.ch));else{asked=true;playScene(closeScene()(),endNight)}}
   return
  }
  const id=s.ch+'/'+s.b
  if(begun!==id){
   if(state!=='ready'||age<.5||fadeT>0)return
   // A shape in the deep is shown before its fight.
-  if(b.boss&&shownBoss!==id){shownBoss=id;playScene(scenes[b.boss]());return}
+  if(b.boss&&shownBoss!==id){shownBoss=id;playScene(scenes[b.scene||b.boss]());return}
   begun=id
   if(b.start)b.start()
-  hear(b.say)
+  hear(typeof b.say==='function'?b.say():b.say)
  }
  if(state==='ready'&&fadeT<=0){
   if(b.hold&&(clockMin()<b.hold[0]||clockMin()>=b.hold[1]))clockTo(b.hold[0])
   if(b.storm&&!sky.severe)severeStorm()
   if(b.boss&&shadow.fish<0&&!radio&&(shadow.next>6||shadow.again!==b.boss)){shadow.again=b.boss;shadow.next=Math.min(shadow.next,4)}
  }
+ if(b.ask&&quiet&&!panel.open&&fadeT<=0&&age>.4&&(askWait-=dt)<=0){askWait=6;answerCard(b)}
  if(b.done&&!radioQueue.length&&fadeT<=0&&b.done()&&calm()){beatDone();if(b.after)playScene(scenes[b.after]())}
 }
 // The radio speaks while nothing on the line needs watching.
 function radioStep(dt){
- if(!radio&&radioQueue.length&&(calm()||state==='charge')){radio={text:radioQueue.shift(),t:0};radio.life=2.2+radio.text.length*.058;hiss(3000,.03,.25);tone(640,600,.05,.025)}
+ if(!radio&&radioQueue.length&&(calm()||state==='charge')){const l=radioQueue.shift();radio={...(l.text?l:{text:l}),t:0};radio.life=2.2+radio.text.length*.058;hiss(3000,.03,.25);tone(640,600,.05,.025)}
  if(radio&&(calm()||state==='charge'||radio.t<.4)&&(radio.t+=dt)>radio.life){radio=null}
 }
-function storyEnding(){
- egg('story')
- if(!data.owned.includes('ruth')){data.coins+=1000;data.owned.push('ruth');data.lamp='ruth';save()}
- modal('The End',endCard,[['Begin another night',()=>{homeBoat=0;nextNight()}]])
+function storyEnding(ch){
+ const two=ch>8,glass=two?'dawn':'ruth'
+ egg(two?'story2':'story')
+ if(!data.owned.includes(glass)){data.coins+=two?1500:1000;data.owned.push(glass);data.lamp=glass;save()}
+ modal('The End',two?endCard2:endCard,[['Begin another night',()=>{homeBoat=0;nextNight()}]])
 }
 // For nights.js: what the night's cards say while the story runs.
 function chapterClosed(){return storyOn()&&!beat()}
 function storyTurn(){
  // Called as a new night starts. A finished chapter gives way to the next.
- begun='';turnIn=asked=false;radio=null;radioQueue=[]
+ begun=shownBoss='';turnIn=asked=false;radio=null;radioQueue=[];homeBoat=0;askWait=0
  if(storyOn()&&!beat()){data.story.ch++;data.story.b=data.story.n=0}
 }
 function storyCard(){
  if(!storyOn())return ''
  const s=data.story,ch=chapters[s.ch],b=beat()
- return '<h3>Story · '+(s.ch+1)+' of '+chapters.length+' · '+ch.title+'</h3><p>'+(b?'<b>'+b.goal+(b.need>1?' · '+s.n+'/'+b.need:'')+'.</b><br>'+hintOf(b)+'.':'Nothing more tonight. Row home when you are ready.')+'</p>'
+ return '<h3>Story · '+chapterCount()+' · '+ch.title+'</h3><p>'+(b?'<b>'+b.goal+(b.need>1?' · '+s.n+'/'+b.need:'')+'.</b><br>'+hintOf(b)+'.':'Nothing more tonight. Row home when you are ready.')+'</p>'
 }
-function hintOf(b){return typeof b.hint==='function'?b.hint():b.hint}
+function hintOf(b){
+ if(b.water&&water()!==b.water)return (phone?'Tap the list button':'Press N')+' and row to '+waters[b.water][0].toLowerCase()
+ return typeof b.hint==='function'?b.hint():b.hint
+}
+// Somebody asks, and you say something back. What you say is remembered.
+function answerCard(b){
+ modal('Pip asks','<p><i>“'+b.ask.q+'”</i></p>',b.ask.a.map(([words,reply],i)=>[words,()=>{
+  closePanel();data.story.said={...data.story.said,[b.ask.id]:i};beatDone();hear(reply)
+ }]))
+}
 function storyJournal(){
  const n=Math.min(data.story.ch,chapters.length)
  return n?'<h3>The story so far</h3>'+chapters.slice(0,n).map((ch,i)=>'<div class="row"><div>'+(i+1)+' · '+ch.title+'<small>'+ch.past+'</small></div></div>').join(''):''
@@ -220,14 +317,14 @@ function storyDraw(){
  const top=phone?Math.max(112,56/view.k):22,size=phone?Math.max(25,Math.min(38,13.5/view.k)):24,width=phone?1080:610,mid=phone?836:950
  c.save();c.textAlign='center';c.textBaseline='alphabetic';c.letterSpacing='0px'
  c.font='bold '+size+'px Consolas,Menlo,monospace'
- const rows=radio?storyLines(radio.text,width).map(s=>[s,'#e9f3ea',size]):storyLines('◆ '+b.goal+(b.need>1?' · '+data.story.n+'/'+b.need:''),width).map(s=>[s,gold,size])
+ const rows=radio?storyLines((radio.who?radio.who+' · ':'')+radio.text,width).map(s=>[s,'#e9f3ea',size]):storyLines('◆ '+b.goal+(b.need>1?' · '+data.story.n+'/'+b.need:''),width).map(s=>[s,gold,size])
  if(!radio){const small=Math.round(size*.82);c.font='bold '+small+'px Consolas,Menlo,monospace';rows.push(...storyLines(hintOf(b),width).map(s=>[s,ice,small]))}
  let wide=0
  for(const [s,,z] of rows){c.font='bold '+z+'px Consolas,Menlo,monospace';wide=Math.max(wide,c.measureText(s).width)}
  const high=rows.length*size*1.3+20,x0=mid-wide/2-26
  c.globalAlpha=radio?clamp(Math.min(radio.t/.25,(radio.life-radio.t)/.4)):.92
  c.fillStyle='#03131dcc';c.fillRect(x0,top,wide+52,high)
- c.fillStyle=radio?'#8bdbd6':gold;c.fillRect(x0,top,4,high)
+ c.fillStyle=radio?radio.who==='PIP'?'#f09a6a':'#8bdbd6':gold;c.fillRect(x0,top,4,high)
  rows.forEach(([s,col,z],i)=>{c.font='bold '+z+'px Consolas,Menlo,monospace';c.fillStyle=col;c.fillText(s,mid,top+size*1.3*(i+.82)+8)})
  c.restore()
 }

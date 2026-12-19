@@ -113,6 +113,7 @@ function workLure(dt){
  if(fish<REGULAR&&nearRocks()&&fx()<.35)fish=SMALLMOUTH
  else if(fish<REGULAR&&inSchool()&&fx()<.75)fish=PERCH
  else if(fish===1&&sky.rain<.3&&fx()<.2)fish=PERCH
+ fish=waterFish(fish)
  // Any bite at 4:44 with the lantern dark is the ghost koi.
  if(koiTime()&&fish!==LANTERN)fish=KOI
  fish=storyFish(fish)

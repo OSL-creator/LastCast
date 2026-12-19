@@ -22,7 +22,10 @@ const styles=[
  {speed:300,turn:12,leap:0,resist:.22,warning:'DART'},
  {speed:260,turn:4,leap:0,resist:.34,warning:'DEEP SWEEP'},
  {speed:300,turn:5,leap:0,resist:.5,warning:'COILING DIVE'},
- {speed:380,turn:7,leap:0,resist:.32,warning:'LUNGE'}
+ {speed:380,turn:7,leap:0,resist:.32,warning:'LUNGE'},
+ {speed:230,turn:4,leap:0,resist:.3,warning:'PUSHES OFF'},
+ {speed:330,turn:5,leap:0,resist:.34,warning:'SOUNDS DEEP'},
+ {speed:240,turn:3,leap:0,resist:.3,warning:'IT PULLS'}
 ]
 let swim
 function newFish(){
@@ -143,6 +146,21 @@ function advanceFish(dt){
     // Ghost koi: a slow, drifting glide.
     turn=.7+.3*Math.sin(t*1.1)
     effort=.9+.1*Math.sin(t*2)
+    break
+   case 21:
+    // Tench: a strong, steady shove.
+    turn=.6+.3*Math.sin(t*2)
+    effort=.95+.15*Math.sin(t*3)
+    break
+   case 22:
+    // Lake trout: sounds, then hangs there shaking its head.
+    turn=t<.5?1:.4+.3*Math.sin(t*5)
+    effort=t<.4?1.25:.9+.2*Math.sin(t*6)
+    break
+   case 23:
+    // Turtle: four paddles and a grudge.
+    turn=.5+.4*Math.sin(t*4)
+    effort=1+.2*Math.sin(t*8)
     break
    case 14:
     // Bowfin: a stubborn, twisting bulldog run.

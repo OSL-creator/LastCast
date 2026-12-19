@@ -13,7 +13,7 @@ const shot=async(p,n)=>process.env.SHOTS&&p.screenshot({path:path.join(process.e
 async function story(device,tag){
  const p=await open(device);device?await p.tap('#play'):await p.click('#play');await p.waitForTimeout(400)
  let chapter=-1,guard=0
- while(guard++<60){
+ while(guard++<110){
   const at=await p.evaluate(()=>{if(panel.open)closePanel();skip();run(()=>panel.open||!radio&&!radioQueue.length&&fadeT<=0&&(begun===data.story.ch+'/'+data.story.b||!beat()),90);const b=beat();return {ch:data.story.ch,b:data.story.b,goal:b&&b.goal,open:panel.open,title:panel.open?panel.querySelector('h2').textContent:'',min:+clockMin().toFixed(1)}})
   if(at.ch!==chapter){chapter=at.ch}
   if(at.goal){
@@ -21,7 +21,9 @@ async function story(device,tag){
    // Reach the goal the way the lake sets it up.
    const r=await p.evaluate(()=>{
     const b=beat(),id=data.story.ch+'/'+data.story.b,moved=()=>data.story.ch+'/'+data.story.b!==id
-    guided=false
+    guided=false;accurate=true
+    if(b.ask){if(!run(()=>panel.open,30))return 'no question';panel.querySelectorAll('footer button')[1].click();return moved()?'':'answer ignored'}
+    if(b.water&&water()!==b.water){const home=data.water;fish=b.fish??1;boss=-1;weight=1;enter('net');land();if(moved()||data.story.n&&b.need===1)return 'counted in the wrong water';closePanel();tonight();const go=panel.querySelector('[data-water='+b.water+']');if(!go||go.disabled)return 'cannot row to '+b.water;go.click();if(!run(()=>water()===b.water&&fadeT<=0,10))return 'did not arrive'}
     if(b.boss){if(!run(()=>shadow.fish===b.boss,40))return 'no shadow';fish=b.boss;boss=-1;weight=50;shadow.fish=-1}
     else if(b.need){
      if(b.hold&&!(clockMin()>=b.hold[0]&&clockMin()<b.hold[1]+.5))return 'hour '+clockMin()
@@ -30,24 +32,26 @@ async function story(device,tag){
      if(b.fish!==undefined&&!unlocked(b.fish))return 'locked'
      if(b.odds){let n=0;for(let i=0;i<200;i++)n+=storyFish(1)===b.fish;if(n<120)return 'rare '+n}
      fish=b.fish??1;boss=-1;weight=+(species[fish][1]*.5).toFixed(2)}
-    else{if(sky.out>0)relight();if(!run(moved,200))return 'goal never met '+clockMin()+' '+sky.out+' '+homeBoat;return ''}
+    else{if(sky.out>0)relight();const want=/reed bed/.test(b.goal)?'reeds':/drop-off/.test(b.goal)?'drop':'';if(want&&!rowTo(want))return 'cannot row';if(!run(moved,200))return 'goal never met '+clockMin()+' '+sky.out+' '+homeBoat;return ''}
     for(let i=0;i<b.need&&!moved();i++){fightTime=9;counters=2;mistakes=0;enter('net');land();if(!panel.open)return 'no card';closePanel()}
     return moved()?'':'goal not counted'})
    assert.equal(r,'',tag+' '+at.ch+'/'+at.b+' '+at.goal+': '+r);continue}
   // Chapter over: the night closes itself.
   const done=await p.evaluate(()=>{run(()=>panel.open,40);return panel.open?panel.querySelector('h2').textContent:'nothing opens'})
   await p.waitForTimeout(60);await shot(p,tag+'-'+at.ch+'-close')
-  if(at.ch===7){assert.equal(done,'The End')
-   for(let i=0;i<1;i++){await p.waitForTimeout(60);await shot(p,tag+'-end'+i);await p.evaluate(()=>panel.querySelector('footer button').click())}
-   break}
+  if(at.ch===7||at.ch===11){assert.equal(done,'The End')
+   assert.deepEqual(await p.evaluate(()=>[data.lamp,data.eggs.includes('story'),data.eggs.includes('story2')]),at.ch===7?['ruth',true,false]:['dawn',true,true])
+   await p.evaluate(()=>{panel.querySelector('footer button').click();skip()});await p.waitForTimeout(60);await shot(p,tag+'-'+(at.ch+1)+'-open')
+   if(at.ch===11)break
+   continue}
   assert.match(done,/Turning in|Dawn/,tag+' '+at.ch)
   // Staying on the water is allowed and does not nag.
   if(at.ch===0){await p.evaluate(()=>[...panel.querySelectorAll('footer button')].find(b=>/Keep/.test(b.textContent)).click());assert.equal(await p.evaluate(()=>{run(()=>panel.open,15);return panel.open}),false,'asks again');await p.evaluate(()=>endNight())}
   await p.evaluate(()=>panel.querySelector('footer button').click());await p.evaluate(()=>{skip()});await p.waitForTimeout(60);await shot(p,tag+'-'+(at.ch+1)+'-open')
  }
- assert.deepEqual(await p.evaluate(()=>[data.story.ch,storyOn(),data.lamp,data.eggs.includes('story'),data.night]),[8,false,'ruth',true,9],tag+' ending')
+ assert.deepEqual(await p.evaluate(()=>[data.story.ch,storyOn(),data.night,JSON.stringify(data.story.said)]),[12,false,13,'{"scared":1,"turtle":1}'],tag+' ending')
  assert.equal(await p.evaluate(()=>{closePanel();book();const ok=panel.textContent.includes('Ruth came home');closePanel();return ok}),true)
- assert.deepEqual(p.errors,[]);console.log('PASS story '+tag+': eight nights from a new save to the ending')
+ assert.deepEqual(p.errors,[]);console.log('PASS story '+tag+': both parts, twelve nights, from a new save to the ending')
 }
 // Losing, waiting and being late never leave the story stuck, at every step of it.
 async function stuck(){
@@ -66,10 +70,45 @@ async function stuck(){
     else{fish=b.fish??1;boss=-1;weight=1;newFish();newGiant();enter('fight');lose('a','b');if(!run(()=>state==='ready',20))out.push(at+' no recast')}
     // Much later, the goal can still be met.
     if(b.hold){run(()=>false,240);if(!run(()=>clockMin()>=b.hold[0]-.1&&clockMin()<b.hold[1]+.5&&state==='ready'&&fadeT<=0,60))out.push(at+' hour lost at '+clockMin())}
+    if(b.water&&hintOf(b).indexOf('row to')<0&&water()!==b.water)out.push(at+' no way there')
     if(b.storm){run(()=>false,400);if(!run(()=>sky.severe,60))out.push(at+' storm lost')}
    }catch(e){out.push(at+' '+e.stack.slice(0,300))}
   }));return out})
  assert.deepEqual(bad,[]);assert.deepEqual(p.errors,[]);console.log('PASS stuck: every step survives losing, waiting and being late')
+}
+// Rowing, each place's own creatures and their tricks, and the company on the radio.
+async function places(){
+ const p=await open();await p.evaluate(()=>{data.story.off=true});await p.click('#play')
+ const bad=await p.evaluate(()=>{
+  const out=[],ok=(v,s)=>v||out.push(s);guided=false;sky.next=sky.nextOut=1e9;life.off=true;data.gear=[1,1,1]
+  ok(!rowTo('reeds')&&water()==='open','locked at first');tonight();ok(panel.textContent.includes('LOCKED'),'card says locked');closePanel()
+  data.records.Bluegill={n:30,kg:1,score:60,grade:'B'}
+  const go=id=>{if(panel.open)closePanel();reset();ok(rowTo(id),'row '+id);run(()=>water()===id&&fadeT<=0,10);ok(water()===id,'there '+id)}
+  const share=(f,k)=>{let n=0;for(let i=0;i<600;i++)n+=waterFish(f)===k;return n/600}
+  ok(share(3,TENCH)===0,'no tench in open water')
+  go('reeds');ok(share(0,TENCH)>.3&&share(2,TURTLE)>.2&&share(1,LAKER)===0&&share(STURGEON,TENCH)===0,'reeds fish')
+  const fightTo=(f,play,limit=9000)=>{if(panel.open)closePanel();fish=f;boss=-1;weight=species[f][1]*.9;x=1500;y=460;enter('bite');press();for(let i=0;i<limit&&state==='fight';i++){play();step(1/120)}return state+' '+note+' '+fightTime.toFixed(1)}
+  const answer=()=>{if(ask==='shake')['left','right','left'].forEach(counterKey);else counterKey(ask)}
+  const normal=()=>{held=phase!=='warn'&&!(swim.weed>0);if(phase==='run')answer()}
+  const times=[]
+  for(const f of [TENCH,TURTLE]){for(let k=0;k<4;k++){const r=fightTo(f,normal);ok(r.startsWith('net'),species[f][0]+' '+r);if(f===TENCH)ok(swim.turned>0,'never dug');times.push(species[f][0]+' '+fightTime.toFixed(0));enter('net');land();ok(panel.open,'card');closePanel()}}
+  // Letting go while it digs loses ground.
+  {let lost=0;fightTo(TENCH,()=>{held=phase!=='warn'&&!(swim.dig>0);if(phase==='run')answer();if(swim.weed>.79)lost++},3600);ok(lost>0,'weed')}
+  {const asks=[];fightTo(TURTLE,()=>{normal();if(phase==='warn')asks.push(ask)},2400);ok(asks.length&&asks.every(a=>a==='shake'),'turtle asks '+asks[0])}
+  go('drop');ok(share(4,LAKER)>.3&&share(0,TENCH)===0,'drop fish')
+  let led=0,loose=0
+  for(let k=0;k<3;k++){ok(fightTo(LAKER,()=>{normal();if(phase==='rest')aim=leadAt()}).startsWith('net'),'laker led '+note);led+=fightTime}
+  for(let k=0;k<3;k++){fightTo(LAKER,()=>{normal();held=held&&tension<.85;aim=leadAt()>480?290:690});loose+=fightTime}
+  ok(led<loose,'leading helps '+led.toFixed(0)+' '+loose.toFixed(0));times.push('led '+(led/3).toFixed(0)+' loose '+(loose/3).toFixed(0))
+  if(panel.open)closePanel();reset();book();ok(panel.textContent.includes('Snapping turtle')&&panel.textContent.includes('Tench'),'journal');closePanel()
+  // Company: a line after something happens, none while turned off, never two in a row.
+  reset();data.story.off=false;data.story.ch=12;data.eggs.push('story2');radio=null;radioQueue=[];talkWait=0;talk('new');ok(radioQueue.length===1&&radioQueue[0].text,'says something');talk('new');ok(radioQueue.length===1,'one at a time')
+  radioQueue=[];talkWait=0;data.hush=true;talk('new');ok(!radioQueue.length,'hush');data.hush=false
+  ok(lightCount()>0,'lanterns after the end');go('open');window.times=times;return out})
+ assert.deepEqual(bad,[]);console.log('  '+(await p.evaluate(()=>times)).join(', '))
+ for(const id of ['reeds','drop'])for(const f of id==='reeds'?['TENCH','TURTLE']:['LAKER']){await p.evaluate(([id,f])=>{data.water=id;reset();fish=eval(f);boss=-1;weight=species[fish][1]*.8;x=1380;y=470;enter('bite');press();held=true;run(()=>phase==='rest'&&fightTime>1.2,4);x=1180;dist=510},[id,f]);await p.waitForTimeout(50);await shot(p,'place-'+f)}
+ await p.evaluate(()=>{reset();tonight()});await shot(p,'place-card')
+ assert.deepEqual(p.errors,[]);console.log('PASS places: rowing, tench, turtle, lake trout, radio company')
 }
 async function nights(){
  const p=await open();await p.click('#play')
@@ -102,7 +141,7 @@ async function nights(){
 async function comfort(){
  const p=await open();await p.evaluate(()=>{data.story.off=true});await p.click('#play')
  await p.evaluate(()=>{sky.next=sky.nextOut=1e9;life.off=true;settings()});await shot(p,'settings')
- for(const id of ['volume','tapReel','calm'])await p.click('[data-set='+id+']')
+ for(const id of ['volume','tapReel','hush','calm'])await p.click('[data-set='+id+']')
  assert.deepEqual(await p.evaluate(()=>[data.volume,data.tapReel,data.calm]),[.75,true,true])
  assert.deepEqual(await p.evaluate(()=>{closePanel();guided=false;reset();x=1200;y=450;castLure();const out=[];press();release();out.push(held);press();release();out.push(held);fish=1;enter('bite');press();release();out.push(state,held);press();release();out.push(held);reset();press();out.push(state);release();out.push(state);reset();return out}),[true,false,'fight',true,false,'charge','flight'])
  // A save code goes out and comes back; anything else is refused.
@@ -113,7 +152,7 @@ async function comfort(){
  assert.deepEqual(p.errors,[]);console.log('PASS comfort: volume, press to reel, calm picture, save codes')
 }
 const PHONE={viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true}
-const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,nights,comfort}
+const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,places,nights,comfort}
 ;(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/';browser=await chromium.launch({channel:'chrome',headless:true})
  const pick=process.argv.slice(2);await Promise.all((pick.length?pick:Object.keys(parts)).map(async n=>{try{await parts[n]()}catch(e){process.exitCode=1;console.log('FAIL '+n+': '+String(e.message).slice(0,900)+' '+(String(e.stack).match(/test-story\.cjs:\d+/g)||[]).join(' '))}}))
  await browser.close();server.close()})()

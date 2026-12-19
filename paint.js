@@ -32,7 +32,7 @@ function lakeView(){
  hillFog()
  fogDraw()
  lifeNear()
- chumDraw();schoolDraw();shadowDraw()
+ waterBack();chumDraw();schoolDraw();shadowDraw()
  crew()
  c.save();c.scale(1,.19)
  for(let i=0;i<36;i++){
@@ -68,8 +68,9 @@ function lakeView(){
  if(sky.surge>.2){c.save();c.globalAlpha=Math.min(1,sky.surge*1.2);c.strokeStyle='#a9d6f099';c.lineWidth=2.6;c.stroke(near);c.restore()}
 }
 function drawFish(u,v,angle,scale=1){
- c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45,1.5,1.05,1,.95,.7][fish],scale*3)
- let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34,.42,.9,1.05,1.1,1.15][fish]
+ if(fish===TURTLE)return drawTurtle(u,v,angle,scale)
+ c.save();c.translate(u,v);c.rotate(angle);c.scale(scale*3*[.72,1,.94,1,1.1,1.05,.9,1.2,.95,1.3,.75,1.1,1.45,1.5,1.05,1,.95,.7,,,,1.02,1.3][fish],scale*3)
+ let [,,,,,flank,stripe]=species[fish],height=[1.25,1,1.1,1.24,.74,.95,.85,.72,1,.8,1.3,.72,.34,.42,.9,1.05,1.1,1.15,,,,1.22,.92][fish]
  if(fish===LANTERN){c.save();c.globalCompositeOperation='lighter';glow(26,0,60,'#9ff5e855');c.restore()}
  for(let i=0;i<55;i++){
   const f=i/42,tail=i>42
@@ -109,7 +110,7 @@ function fishSprite(u,v,angle,size,sub){
  if(!c2){const k=document.createElement('canvas');k.width=960;k.height=900;c2=k.getContext('2d')}
  const main=c,ax=300,ay=450
  c2.clearRect(0,0,960,900)
- c=c2;try{(fish>=TOLL?drawGiant:drawFish)(ax+u-Math.floor(u),ay+v-Math.floor(v),angle,size)}finally{c=main}
+ c=c2;try{(isGiant(fish)?drawGiant:drawFish)(ax+u-Math.floor(u),ay+v-Math.floor(v),angle,size)}finally{c=main}
  // Safari has no canvas filter: shade the fish on its own canvas instead.
  if(sub>.05&&!canFilter){
   c2.save();c2.globalCompositeOperation='source-atop';c2.globalAlpha=sub*.55;c2.fillStyle='#0a2c3c'
@@ -166,7 +167,7 @@ function tackle(){
   c.globalAlpha=(hidden?(boss===0?.12:.45):1)*(1-sub*.42)
   fishSprite(a+sin(time*6)*2.5*sub,d,(swim.tilt+shakeHead)*(1-sub*.6),size,sub)
   c.globalAlpha=1
-  if(sub>.05)underwater(a,d,size*(fish>=TOLL?giantInfo[fish].len/55:1),sub)
+  if(sub>.05)underwater(a,d,size*(isGiant(fish)?giantInfo[fish].len/55:1),sub)
   giantFx(a,d,size)
   // The ghost koi glows pale through the water.
   if(fish===KOI){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55+.2*sin(time*2.3);glow(a+30,d+6,80*size,'#cfefff88');glow(a+30,d+6,30*size,'#ffffffaa');c.restore()}
@@ -224,7 +225,7 @@ function hud(){
  else if(state==='tap')label('A LIGHT TAP…  /  WAIT',y-74,30,ice,Math.min(x,1490))
  else if(state==='bite'){
   if(boss>=0)label('LEGEND · '+bossOf().name.toUpperCase(),y-118,26,red,Math.min(x,1490))
-  if(fish>=TOLL)label('SOMETHING HUGE HAS IT',y-118,26,red,Math.min(x,1420))
+  if(isGiant(fish))label('SOMETHING HUGE HAS IT',y-118,26,red,Math.min(x,1420))
   if(fish===GAR&&garFirst>=0)label('STRIKE AGAIN!',y-118,30,red,Math.min(x,1490))
   label('CLICK TO HOOK!',y-74,36,gold,Math.min(x,1490))
   if(rare()&&!guided)label('RARE  /  TIGHT WINDOW',y-38,20,red,Math.min(x,1490))
@@ -248,6 +249,7 @@ function hud(){
    c.fillStyle=swim.twist>.7?red:'#9fc4b0';c.fillRect(640,58,300*swim.twist,10)
    label('TWIST',66,16,cream,phone?575:604)
   }
+  hint=waterHint()||hint
   if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
   if((boss===8||fish===STURGEON)&&sky.thunder>0&&sky.thunder<.45)hint='THUNDER COMING  /  LET GO'
   if(swim.jolt>0)hint='THUNDER!  /  LET GO'
@@ -265,6 +267,7 @@ function hud(){
   else if(!canCounter())label('TENSION',847,24)
   if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,phone?1255:1220)}
   if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
+  leadDraw()
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
  }else if(state==='eight'){
   arrow()
@@ -288,7 +291,7 @@ function frame(now){
    while(acc>=1/120){acc-=1/120;step(1/120)}
    c.save();const jolt=data.calm?0:shake;if(data.calm)sky.flash=Math.min(sky.flash,.18)
    c.translate(sin(time*91)*jolt,cos(time*72)*jolt)
-   lakeView();homeDraw();tackle();skyDraw();c.restore();hud();storyDraw()
+   lakeView();homeDraw();lightsDraw();tackle();waterFront();skyDraw();c.restore();hud();storyDraw()
   }
  }catch(error){for(let i=0;i<12;i++)c.restore();throw error}
  finally{if(phone)padStep(elapsed)}

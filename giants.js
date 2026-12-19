@@ -46,7 +46,7 @@ function giantNear(dt){
 
 // The fight.
 function newGiant(){
- giant=fish<TOLL?null:{hp:1,shown:1,half:false,card:5,leapt:false,beat:1,ring:0,cd:4.4,lead:0,hit:0,held:0,left:1,
+ giant=!isGiant(fish)?null:{hp:1,shown:1,half:false,card:5,leapt:false,beat:1,ring:0,cd:4.4,lead:0,hit:0,held:0,left:1,
   twist:0,way:1,flip:3.4,kink:0,wound:false,dark:0,healed:0,stun:0,orb:9,flash:0}
 }
 function giantName(){return species[fish][0].toUpperCase()}

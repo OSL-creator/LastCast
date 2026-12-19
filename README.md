@@ -19,7 +19,7 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Counter | Let go on the warning. A dim arrow shows the move that is coming: up, down, left, right or shake. When it turns gold, move the mouse that way or tap that arrow key. To shake, wag the mouse from side to side. Then reel again. |
 | Land | Click once in gold. A miss loses the fish and resets your streak, even with the guide on. |
 | Relight the lantern | L, or click the lantern |
-| Journal / tackle / mute / pause | J / T / M / Escape |
+| Journal / tackle / tonight / mute / pause | J / T / N / M / Escape |
 
 Messages float up and fade. Each stays for at least three seconds, and weather, boss and secret messages stay for five. Up to three show at once. During a fight, three controls stay fixed above the tension gauge (HOLD TO REEL, LET GO and MOVE) and the one to use lights up.
 
@@ -36,6 +36,22 @@ Open the same page on a phone and hold it sideways. If the page does not turn, t
 On Android the game goes full screen when you press Play. On an iPhone, use Share, then Add to Home Screen, to play without browser bars. Saves stay on each device, and an iPhone may keep a separate save for the Home Screen copy. If a phone cannot keep up, the game draws the lake at lower detail.
 
 **Opera GX:** If the wheel misses a speed change after closing the shop, use 1, 2 or 3. The speed indicator shows the active setting while your lure is in the water.
+
+## The story
+
+A voice on the radio asks for your help, and eight nights follow from the first cast to the last morning. One goal at a time sits at the top of the screen, with a line on how to do it. Each step brings in a fish, a trick or a boss, and the lake helps: the fish you need bites more often, and the clock moves on to the right hour. Cutscenes open and close each night. Click or press Space for the next picture, or Escape to skip the scene.
+
+You can fish for anything between steps. Losing a fish or missing an hour never ends the story. Press N and pick **Just fish** to set it aside and **Follow the story** to come back. While the story runs, the boss shadows wait for their chapter.
+
+## Nights
+
+A night runs from 1:42 to dawn. Press N, or the list button, to see tonight's mood, three requests that pay coins, and your rank. Moods change the odds: some nights hide more shadows, some pay better, some storm. Stay until the sun is up for a bonus, or end the night early from the same card. The hour is kept when you close the page.
+
+Six charms in the tackle shop each bend one rule a little. Wear one at a time.
+
+## Settings
+
+Volume, tap-to-reel (no holding), a calm picture with fewer flashes and no shake, phone vibration, the catch guide, and a save code that moves your progress to another device.
 
 ## Work the lure
 
@@ -137,8 +153,11 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `touch.js` runs phone mode: thumb controls, text size, full screen and lower detail on a slow phone.
 - `floats.js` shows the floating messages and keeps each one up long enough to read.
 - `giants.js` runs the boss fish: the shadow on the lake, the three fights, their health bars and art.
+- `nights.js` runs the nights: moods, requests, ranks, charms and the dawn card.
+- `story.js` holds the eight chapters, the radio and the goal line. `scene.js` draws the cutscenes.
+- `comfort.js` holds the settings and save codes.
 - `anglers.js` draws the six shop anglers and recolours the reflection for each.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 
-For optional tests, install Node.js, Chrome, and the Playwright package (`npm install --no-save --no-package-lock playwright`). Run `node test.cjs`. The test serves a temporary loopback site under `/LastCast/` and uses an isolated browser context. Set `UPDATE_SCREENSHOTS=1` to refresh the four gameplay captures. Run `node test-touch.cjs` for the counters and phone mode: it catches all eight species and beats all three bosses by touch on an emulated phone. Name parts to run only those, such as `node test-touch.cjs mouse phone`.
+For optional tests, install Node.js, Chrome, and the Playwright package (`npm install --no-save --no-package-lock playwright`). Run `node test.cjs`, and `node test-story.cjs` to play the whole story from a new save to the ending. The test serves a temporary loopback site under `/LastCast/` and uses an isolated browser context. Set `UPDATE_SCREENSHOTS=1` to refresh the four gameplay captures. Run `node test-touch.cjs` for the counters and phone mode: it catches all eight species and beats all three bosses by touch on an emulated phone. Name parts to run only those, such as `node test-touch.cjs mouse phone`.

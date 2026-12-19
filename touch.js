@@ -150,10 +150,10 @@ function padStep(elapsed){
  const [word,look]=actState(),calmNow=state==='ready'||state==='wait'
  const show={flick:state==='wait',pace:calmNow,light:sky.out>0&&state!=='caught',chum:calmNow&&data.chum>0}
  const urgent=giant&&giant.dark>0,want=rodWish()
- const next=[state==='title',word,look,speed,data.chum,show.flick,show.pace,show.light,show.chum,urgent,want].join()
+ const next=[state==='title'||!!scene,word,look,speed,data.chum,show.flick,show.pace,show.light,show.chum,urgent,want].join()
  if(next!==padLook){
   padLook=next
-  pad.hidden=state==='title'
+  pad.hidden=state==='title'||!!scene
   act.textContent=word;act.dataset.look=look
   const way=want.split(' ')[0];rodPad.dataset.want=want;knob.textContent={up:'▲',down:'▼',left:'◀',right:'▶',shake:'◀▶'}[way]||''
   flickPad.hidden=!show.flick;pacePad.hidden=!show.pace;lightPad.hidden=!show.light;chumPad.hidden=!show.chum
@@ -186,6 +186,7 @@ act.onpointerdown=e=>{
 }
 function lakeTap(e){
  if(noteInput()||panel.open||cardDue)return
+ if(scene){sceneNext();return}
  const r=area(canvas),q=spot(e),u=(q.x-r.left)*W/r.width,v=(q.y-r.top)*H/r.height
  if(boatClick(u,v))return
  // A bite can be hooked anywhere on the lake. Nothing else reels or nets by accident.

@@ -69,7 +69,7 @@ function clearSky(){return sky.rain<.12}
 function pickWeather(){
  const p=nightProgress(),r=fx(),clear=.4*(1-p),pour=.15+.6*p
  // Now and then, more often late, a severe storm: rarer, longer and fiercer.
- if(fx()<.08+.14*p)return severeStorm()
+ if(fx()<(.08+.14*p)*moodGain('storm'))return severeStorm()
  sky.severe=false
  sky.target=r<clear?0:r<clear+pour?.8+.2*p:.3+.15*p
  sky.next=40+fx()*50
@@ -177,7 +177,7 @@ function skyStep(dt){
  // Strong gusts can blow the lantern out. It relights itself after a while.
  if(sky.out>0){
   if((sky.out-=dt)<=0)relight()
- }else if((sky.nextOut-=dt*(.4+sky.gust*1.6+p))<=0){
+ }else if((sky.nextOut-=dt*(.4+sky.gust*1.6+p)*(charmOn('moth')?.5:1))<=0){
   sky.nextOut=150+fx()*150
   if(state!=='net'&&state!=='eight')blowOut()
  }

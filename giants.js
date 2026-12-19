@@ -14,7 +14,7 @@ let giant=null
 function shadowStep(dt){
  const s=shadow
  if(s.fish<0){
-  if(!life.off&&!guided&&calm()&&(s.next-=dt)<=0)shadowRises()
+  if(!life.off&&!guided&&calm()&&(s.next-=dt*moodGain('shadow')*(charmOn('cord')?1.5:1))<=0)shadowRises()
   return
  }
  // It waits while the angler is busy with another fish.

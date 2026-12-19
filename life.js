@@ -53,7 +53,7 @@ function starHead(){
 }
 function ghostState(){
  const m=102+time/12
- if(ghost.gone||m<GHOST_AT||m>=GHOST_AT+GHOST_LEN)return null
+ if(ghost.gone||homeBoat>0||m<GHOST_AT||m>=GHOST_AT+GHOST_LEN)return null
  const k=(m-GHOST_AT)/GHOST_LEN
  return {x:1460-1180*k,y:182+sin(time*.8)*1.5,a:Math.min(1,k*8,(1-k)*8)}
 }

@@ -32,6 +32,18 @@ function icon(kind,id=''){
   px(12,4,8,2,'#2a1d12');px(15,2,2,3,'#2a1d12')
   px(10,7,12,3,'#3a2a18');px(11,10,10,12,glass);px(13,12,6,7,bright);px(15,13,2,4,'#fff6d8')
   px(10,10,1,12,'#2a1d12');px(21,10,1,12,'#2a1d12');px(9,22,14,3,'#3a2a18')
+ }else if(kind==='charm'){
+  const [,,,dark,light]=charms[id]
+  px(15,3,2,8,'#d8e2e4');px(12,10,8,2,'#6b3d17')
+  g.fillStyle='#061520';g.beginPath();g.arc(16,19,9,0,Math.PI*2);g.fill()
+  g.fillStyle=dark;g.beginPath();g.arc(16,19,7.5,0,Math.PI*2);g.fill()
+  px(12,14,4,3,light);px(11,17,2,3,light)
+  if(id==='bell'){px(9,23,14,2,light);px(15,25,3,3,'#061520')}
+  if(id==='coin')px(15,16,3,7,light)
+  if(id==='cork')px(9,19,14,2,'#e8483a')
+  if(id==='moth'){px(13,19,3,3,light);px(17,18,3,3,light)}
+  if(id==='glass')px(10,20,12,5,light+'88')
+  if(id==='cord')for(let k=0;k<4;k++)px(10+k*3,17+k%2*3,3,2,light)
  }else if(kind==='chum'){
   px(8,10,16,16,'#7a8a8e');px(9,11,14,14,'#a3b3b6');px(8,10,16,3,'#5b6a70')
   px(10,7,12,3,'#c79a5c');px(12,5,3,2,'#c79a5c');px(18,6,2,2,'#8a6a3e')

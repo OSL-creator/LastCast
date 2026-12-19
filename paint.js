@@ -211,6 +211,7 @@ function hud(){
   box(47-width,49+i,Math.max(0,Math.min(width,cut)+width),1.5,cream)
  }
  label('0'+Math.floor(min/60)%10+':'+String(min%60).padStart(2,'0'),62,38,cream,142)
+ if(!phone&&!guided&&(state==='ready'||state==='wait'))label('NIGHT '+data.night+'  ·  '+data.req.filter(isDone).length+'/3  ·  N',132,18,ice,142)
  if(data.streak)label('STREAK '+data.streak,98,20,gold,115)
  if(state==='ready'){
   if(guided)label('GUIDED CATCH',799,26,gold)
@@ -281,11 +282,13 @@ function frame(now){
  // Asked for first, so one bad frame can never stop the game.
  requestAnimationFrame(frame)
  try{
-  if(!panel.open&&!cardDue){
+  if(scene){sceneStep(elapsed);if(scene)sceneDraw()}
+  else if(!panel.open&&!cardDue){
    acc+=elapsed
    while(acc>=1/120){acc-=1/120;step(1/120)}
-   c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
-   lakeView();tackle();skyDraw();c.restore();hud()
+   c.save();const jolt=data.calm?0:shake;if(data.calm)sky.flash=Math.min(sky.flash,.18)
+   c.translate(sin(time*91)*jolt,cos(time*72)*jolt)
+   lakeView();homeDraw();tackle();skyDraw();c.restore();hud();storyDraw()
   }
  }catch(error){for(let i=0;i<12;i++)c.restore();throw error}
  finally{if(phone)padStep(elapsed)}

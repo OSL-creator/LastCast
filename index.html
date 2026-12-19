@@ -25,6 +25,8 @@ dialog::backdrop{background:#00101a88}
 h2{margin:0 0 .6em;letter-spacing:.08em}p{color:#c8e1dd;line-height:1.5}
 .row{display:flex;align-items:center;justify-content:space-between;gap:1em;border-top:1px solid #35505a;padding:.65em 0}
 small{color:#8bdbd6;display:block;margin-top:.3em}
+html.scene nav{visibility:hidden}
+textarea{width:100%;font:inherit;font-size:.8em;color:#c8e1dd;background:#03131d;border:1px solid #35505a;padding:.6em;word-break:break-all;-webkit-user-select:text;user-select:text;touch-action:auto}
 footer{display:flex;gap:.7em;justify-content:center;margin-top:1em}
 [hidden]{display:none!important}
 #title{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding-left:30%;padding-top:5%;background:linear-gradient(0deg,#010e1c9c,transparent 71%)}
@@ -89,6 +91,7 @@ dialog{overflow-y:auto}
 <section id="title"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play" disabled>Loading…</button><button id="help">How to play</button><button id="settings">Settings</button></section>
 <nav hidden>
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
+<button id="tonight" title="Tonight and requests (N)" aria-label="Tonight and requests"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg></button>
 <button id="book" title="Catch journal (J)" aria-label="Catch journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
 <button id="shop" title="Tackle shop (T)" aria-label="Tackle shop"><svg viewBox="0 0 24 24"><path d="M2 8h20v12H2zM8 8V4h8v4M2 13h20M12 11v5"/></svg></button>
 <button id="pause" title="Pause and controls (Escape)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg></button>
@@ -115,22 +118,26 @@ function loadError(){
  play.onclick=()=>location.reload()
 }
 </script>
-<script src="swim.js?v=122"></script>
-<script src="game.js?v=122"></script>
-<script src="counter.js?v=122"></script>
-<script src="floats.js?v=122"></script>
-<script src="lure.js?v=122"></script>
-<script src="motion.js?v=122"></script>
-<script src="paint.js?v=122"></script>
-<script src="sky.js?v=122"></script>
-<script src="life.js?v=122"></script>
-<script src="tactics.js?v=122"></script>
-<script src="critters.js?v=122"></script>
-<script src="giants.js?v=122"></script>
-<script src="anglers.js?v=122"></script>
-<script src="icons.js?v=122"></script>
-<script src="touch.js?v=122"></script>
+<script src="swim.js?v=130"></script>
+<script src="game.js?v=130"></script>
+<script src="counter.js?v=130"></script>
+<script src="floats.js?v=130"></script>
+<script src="lure.js?v=130"></script>
+<script src="motion.js?v=130"></script>
+<script src="paint.js?v=130"></script>
+<script src="sky.js?v=130"></script>
+<script src="life.js?v=130"></script>
+<script src="tactics.js?v=130"></script>
+<script src="critters.js?v=130"></script>
+<script src="giants.js?v=130"></script>
+<script src="anglers.js?v=130"></script>
+<script src="icons.js?v=130"></script>
+<script src="nights.js?v=130"></script>
+<script src="story.js?v=130"></script>
+<script src="scene.js?v=130"></script>
+<script src="comfort.js?v=130"></script>
+<script src="touch.js?v=130"></script>
 <script>
-if(typeof counterHit!=='function'||typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function'||typeof padStep!=='function')loadError()
+if(typeof counterHit!=='function'||typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function'||typeof padStep!=='function'||typeof nightStep!=='function'||typeof settings!=='function'||typeof storyStep!=='function'||typeof sceneStep!=='function')loadError()
 </script>
 </html>

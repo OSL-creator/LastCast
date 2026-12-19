@@ -52,7 +52,7 @@ function pickLegend(f){
  const wild=pool.find(i=>bosses[i].storm)
  if(wild!==undefined&&fx()<.25)return wild
  const calm=pool.filter(i=>!bosses[i].storm)
- return calm.length&&fx()<.08?calm[Math.floor(fx()*calm.length)]:-1
+ return calm.length&&fx()<.08*moodGain('legend')?calm[Math.floor(fx()*calm.length)]:-1
 }
 // Legends, muskellunge and the hidden fish give a shorter bite and a narrower net.
 // Bosses do not: the fight is hard enough.
@@ -67,7 +67,7 @@ const unlockNews={
  7:'On fast, hold and sweep the rod high and low. At the boat it circles: trace the figure eight before you can net it.'}
 const trophyNames=['Caught','Trophy weight','A grade'], trophyCoins=[40,80,120]
 const lures={red:['Red & cream',0,'#ff7354','#ffedc7'],chartreuse:['Chartreuse',200,'#c8f04a','#2d4a1c'],pearl:['Pearl',300,'#f2eee2','#7f9fb8'],firetiger:['Firetiger',400,'#ff9a2e','#3f7a2a']}
-const lamps={amber:['Amber glass',0,'#ff8b23','#ffac45'],rose:['Rose glass',350,'#ff5f86','#ff9ab0'],moon:['Moon glass',450,'#7fc8ff','#bfe6ff'],ember:['Ember glass',500,'#ff4a1c','#ff8a4a']}
+const lamps={amber:['Amber glass',0,'#ff8b23','#ffac45'],rose:['Rose glass',350,'#ff5f86','#ff9ab0'],moon:['Moon glass',450,'#7fc8ff','#bfe6ff'],ember:['Ember glass',500,'#ff4a1c','#ff8a4a'],ruth:['Ruth’s lantern',0,'#ffd27a','#fff2cf']}
 const oddities=[
  ['Old boot','Size eleven. Still laced.'],
  ['Rusty tackle box','Inside: one dry match and a photo of a very large fish.'],
@@ -76,7 +76,12 @@ const oddities=[
 const key='lastcast.v1'
 let data={coins:0,streak:0,best:0,records:{},gear:[0,0,0],mute:false}, volatile=false
 try{Object.assign(data,JSON.parse(localStorage.getItem(key)))}catch{volatile=true}
-function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{volatile=true}}
+const stored=()=>{try{return localStorage.getItem(key)}catch{return null}}
+let wrote=stored()
+function save(){try{const s=JSON.stringify(data);localStorage.setItem(key,s);wrote=s}catch{volatile=true}}
+// The hour is saved on a timer and when the page is hidden. If another tab has saved
+// since, its progress is newer than ours and stays.
+function saveClock(){if(stored()!==wrote)return;data.clock=Math.floor(time);save()}
 // Version 2 adds trophies, cosmetics, bosses and secrets. Old saves keep everything
 // and their earlier catches count toward trophies and unlocks (without back pay).
 function migrate(){
@@ -93,7 +98,7 @@ migrate()
 function caughtCount(i){const r=data.records[species[i][0]];return r?r.n:0}
 function totalCatches(){return species.slice(0,REGULAR).reduce((n,_,i)=>n+caughtCount(i),0)}
 function trophyCount(){return Object.values(data.trophies).reduce((n,t)=>n+t.reduce((a,b)=>a+b,0),0)}
-function unlocked(i){return i<5||i>=REGULAR||(unlockRules[i]&&unlockRules[i].test())}
+function unlocked(i){return i<5||i>=REGULAR||caughtCount(i)>0||storyWants(i)||(unlockRules[i]&&unlockRules[i].test())}
 function master(){return trophyCount()>=REGULAR*3}
 let ac,bus,noise,ambience=[]
 let audioFailed=false
@@ -113,7 +118,7 @@ function startAudio(){
   for(let i=0;i<a.length;i++)a[i]=rand()*2-1
   ambience=[hiss(900,.09,0),hiss(4600,.018,0),hiss(380,0,0)]
  }
- if(ac){ac.resume().catch(()=>{});bus.gain.value=data.mute?0:.72}
+ if(ac){ac.resume().catch(()=>{});bus.gain.value=loudness()}
 }
 function hiss(freq,vol,d){
  if(!ac)return
@@ -154,13 +159,14 @@ function reset(){
 }
 function lose(reason,tip){
  if(fish>=TOLL)giantLost()
- data.streak=0;save();enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
+ data.streak=0;data.tonight.lost++;save();enter('lost');chord(294,220,147);say(reason+'  /  '+tip,2.2)
 }
 function press(){
+ if(scene){sceneNext();return}
  if(panel.open||cardDue)return
  audio()
  if(state==='ready'){enter('charge');power=0;tone(260,560,.35)}
- else if(state==='wait')held=true
+ else if(state==='wait'){if(tapReel()&&held){stopWinding();held=false}else held=true}
  else if(state==='tap')lose('SPOOKED','WAIT FOR THE SECOND PULL')
  else if(state==='bite'){
   if(fish===GAR&&!garStrike())return
@@ -171,13 +177,14 @@ function press(){
   chord(440,660,880)
   tension=.38;stress=0;dist=Math.max(giant?260:95,x-670);energy=1;fightTime=counters=mistakes=0
   phase='rest';remaining=giant?4.2:1.55;counter=false;dir=1
- }else if(state==='fight')held=true
+ }else if(state==='fight')held=!(tapReel()&&held)
  else if(state==='net'){
   if(inGold(netPosition()))land()
   else lose('MISSED NET','FISH ESCAPED')
  }
 }
 function release(){
+ if(tapReel())return
  if(state==='wait'&&held)stopWinding()
  held=false
  if(state!=='charge')return
@@ -194,9 +201,9 @@ function steer(value){
 }
 function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
 // The middle 18 of the 32 gauge segments are gold, or the middle 12 for rare fish.
-function inGold(k){return rare()&&!guided?k>=10/32&&k<22/32:k>=7/32&&k<25/32}
+function inGold(k){const wide=charmOn('cork')?1:0;return rare()&&!guided?k>=(10-wide)/32&&k<(22+wide)/32:k>=(7-wide)/32&&k<(25+wide)/32}
 function netSpeed(){return guided?2:rare()?4.6:3.7}
-function biteWindow(){return guided?3:fish>=TOLL?1.8:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2]}
+function biteWindow(){return (guided?3:fish>=TOLL?1.8:rare()?.75+.08*data.gear[2]:1.12+.12*data.gear[2])+(charmOn('bell')?.25:0)}
 function fight(dt){
  // Slow the lesson's counter window without ever stopping flight or line physics.
  if(guided && phase==='run' && !counter)dt*=.58
@@ -358,6 +365,7 @@ function step(dt){
  case 'lost':if(age>2.2)reset()
  }
  skyStep(dt)
+ if(state!=='title')nightStep(dt)
  dozeStep(dt)
 }
 
@@ -416,6 +424,7 @@ function land(){
  if(fish>=CRAPPIE&&fish<=EEL)egg('blackout')
  if(fish===KOI)egg('koi')
  coins+=perchSchool(extras)
+ coins=nightCatch(coins,score,extras);storyCatch(extras)
  data.coins+=coins
  save()
  let news=''
@@ -454,7 +463,7 @@ function book(){
   return '<div class="row"><div>'+(kg?b.name:'Unknown legend')+'<small>'+(kg?b.trick.toLowerCase():b.storm?'A pike that only bites in thunderstorms':'A '+species[b.fish][0].toLowerCase()+' the locals talk about')+'</small></div><small>'+(kg?kg+' kg':'Unseen')+'</small></div>'
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
- modal('Catch journal',rows.join('')+giantJournal()+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+
+ modal('Catch journal',rows.join('')+giantJournal()+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+nightLog()+storyJournal()+
   '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out. Some swear something pale rises at 4:44 for anglers who sit in the dark.</i></p>',[['Back',closePanel]])
 }
 function shop(){
@@ -462,23 +471,27 @@ function shop(){
   let n=data.gear[i],cost=90*(n+1)
   return '<div class="row"><div class="item"><img alt="" src="'+icon(['spool','reel','hook'][i])+'"><div>'+name+' '+n+'/3<small>'+['More snap protection','Faster retrieve','Longer bite window'][i]+'</small></div></div><button '+(n===3||data.coins<cost||state==='fight'?'disabled':'')+'>'+(n===3?'MAX':cost+' coins')+'</button></div>'
  })
- const looks=[['lure',lures],['lamp',lamps]].flatMap(([slot,set])=>Object.entries(set).map(([id,[name,cost]])=>{
+ const looks=[['lure',lures],['lamp',lamps]].flatMap(([slot,set])=>Object.entries(set).filter(([id])=>id!=='ruth'||data.owned.includes('ruth')).map(([id,[name,cost]])=>{
   const owned=data.owned.includes(id),using=data[slot]===id
   return '<div class="row"><div class="item"><img alt="" src="'+icon(slot,id)+'"><div>'+name+'<small>'+(slot==='lure'?'Lure paint':'Lantern glass')+' · looks only</small></div></div><button data-slot="'+slot+'" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
  }))
+ const charmRows=Object.entries(charms).map(([id,[name,cost,text]])=>{
+  const owned=data.owned.includes('charm-'+id),using=data.charm===id
+  return '<div class="row"><div class="item"><img alt="" src="'+icon('charm',id)+'"><div>'+name+'<small>'+text+'</small></div></div><button data-slot="charm" data-id="'+id+'" '+(using||state==='fight'||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
+ })
  // Anglers are for looks only. The raincoat comes free.
  const crewRows=Object.entries(anglers).map(([id,[name,cost]])=>{
   const owned=!cost||data.owned.includes(id),using=(anglerId()||'raincoat')===id
   return '<div class="row"><div class="item"><img alt="" src="'+icon('angler',id)+'"><div>'+name+'<small>Angler · looks only</small></div></div><button data-slot="angler" data-id="'+id+'" '+(using||!owned&&data.coins<cost?'disabled':'')+'>'+(using?'IN USE':owned?'USE':cost+' coins')+'</button></div>'
  })
  const supplies='<div class="row"><div class="item"><img alt="" src="'+icon('chum')+'"><div>Chum bucket · '+(data.chum||0)+' left<small>'+CHUM_SCOOPS+' scoops. Press C to scatter one on the cast spot. Fish there bite faster for a minute.</small></div></div><button data-slot="chum" '+(data.coins<CHUM_COST?'disabled':'')+'>'+CHUM_COST+' coins</button></div>'
- modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Supplies</h3>'+supplies+'<h3>Anglers</h3>'+crewRows.join('')+'<h3>Lures and lanterns</h3>'+looks.join(''),[['Back',closePanel]])
+ modal('Tackle · '+data.coins+' coins',gear.join('')+'<h3>Supplies</h3>'+supplies+'<h3>Charms · one at a time</h3>'+charmRows.join('')+'<h3>Anglers</h3>'+crewRows.join('')+'<h3>Lures and lanterns</h3>'+looks.join(''),[['Back',closePanel]])
  panel.querySelectorAll('.row button').forEach((b,i)=>b.onclick=i<3?()=>{
   data.coins-=90*(1+data.gear[i]++);save();chord(523,659);shop()
  }:()=>{
-  const {slot,id}=b.dataset,set={lure:lures,lamp:lamps,angler:anglers}[slot]
+  const {slot,id}=b.dataset,set={lure:lures,lamp:lamps,angler:anglers,charm:charms}[slot],own=slot==='charm'?'charm-'+id:id
   if(slot==='chum'){buyChum();shop();return}
-  if(set[id][1]&&!data.owned.includes(id)){data.coins-=set[id][1];data.owned.push(id)}
+  if(set[id][1]&&!data.owned.includes(own)){data.coins-=set[id][1];data.owned.push(own)}
   data[slot]=id;save();chord(523,659,784);shop()
  })
 }
@@ -503,24 +516,18 @@ const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to b
 function pause(){
  modal('Fishing guide',guideText(),[...phoneButtons(pause),['Resume',closePanel]])
 }
-function settings(){
- modal('Settings','<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>'+homeTip(),[
-  [data.mute?'Sound off':'Sound on',()=>{mute();settings()}],
-  [guided?'Guide on':'Guide off',()=>{guided=!guided;data.trained=!guided;save();settings()}],
-  ['Back',closePanel]])
-}
 document.querySelector('#help').onclick=()=>modal('How to play',guideText(),[['Back',closePanel]])
-document.querySelector('#settings').onclick=settings
+document.querySelector('#settings').onclick=()=>settings()
 document.querySelector('#play').onclick=()=>{
  audio();chord(294,440,587)
  document.querySelector('#title').hidden=true
  document.querySelector('nav').hidden=false
- enter('ready')
+ enter('ready');resumeNight()
 }
 function mute(){data.mute=!data.mute;save();audio();soundIcon()}
 function soundIcon(){document.querySelector('#sound').style.opacity=data.mute?.45:1}
 soundIcon()
-for(const [id,fn] of Object.entries({sound:mute,book,shop,pause}))document.querySelector('#'+id).onclick=fn
+for(const [id,fn] of Object.entries({sound:mute,tonight:()=>tonight(),book,shop,pause}))document.querySelector('#'+id).onclick=fn
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 function move(e){const r=canvas.getBoundingClientRect();if(!panel.open){steer((e.clientY-r.top)*941/r.height);swingTo(e.clientX,e.clientY,Math.max(24,60*r.width/W),r)}}
 canvas.onpointermove=e=>{if(phone)return;noteInput();move(e);twitch(e)}
@@ -529,6 +536,7 @@ canvas.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return
  // The first input after the angler dozes off only wakes him.
  if(noteInput())return
+ if(scene){sceneNext();return}
  move(e)
  // Clicks on the boat between casts go to the lantern and the angler, not the rod.
  const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*W/r.width,v=(e.clientY-r.top)*H/r.height
@@ -540,12 +548,13 @@ canvas.onpointercancel=()=>{if(phone)return;held=false;if(state==='charge')reset
 let typed=''
 window.onkeydown=e=>{
  if(panel.open||e.repeat||state==='title')return
+ if(scene){if(e.key==='Escape')sceneEnd();else if(e.key===' '||e.key==='Enter'){e.preventDefault();sceneNext()}return}
  if(noteInput())return
  typed=(typed+e.key.toLowerCase()).slice(-4)
  if(typed==='loon'){callLoon();typed=''}
  if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}
- let fn={Escape:pause,j:book,t:shop,m:mute,l:lampKey,c:tossChum,' ':press,ArrowUp:()=>{steer(270);counterKey('up')},ArrowDown:()=>{steer(690);counterKey('down')},ArrowLeft:()=>counterKey('left'),ArrowRight:()=>counterKey('right')}[e.key]
+ let fn={Escape:pause,j:book,t:shop,n:()=>tonight(),m:mute,l:lampKey,c:tossChum,' ':press,ArrowUp:()=>{steer(270);counterKey('up')},ArrowDown:()=>{steer(690);counterKey('down')},ArrowLeft:()=>counterKey('left'),ArrowRight:()=>counterKey('right')}[e.key]
  if(fn){e.preventDefault();fn()}
 }
 window.onkeyup=e=>{if(e.key===' ')release()}
-document.onvisibilitychange=()=>{if(document.hidden&&!panel.open&&state!=='title')pause()}
+document.onvisibilitychange=()=>{if(document.hidden&&state!=='title')saveClock();if(document.hidden&&!panel.open&&!scene&&state!=='title')pause()}

@@ -20,7 +20,7 @@ async function open(options,init){
  await p.goto(process.env.URL||home);await p.waitForFunction(()=>time>.15)
  // Steady weather, no chance visitors, everything unlocked, no legends.
  await p.evaluate(()=>{
-  sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;shadow.fish=-1;shadow.next=1e9;pickLegend=()=>-1
+  data.story.off=true;sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;shadow.fish=-1;shadow.next=1e9;pickLegend=()=>-1
   for(const s of species.slice(0,5))data.records[s[0]]={n:3,kg:1,score:50,grade:'C'}
   data.trophies={Bluegill:[1,1,1],'Rainbow trout':[1,1,1],'Largemouth bass':[1,1,1]};data.trained=true;guided=false})
  return p
@@ -185,7 +185,7 @@ async function phoneScreens(){
     drawn=[];floatDraw();audit('messages '+st+' '+i)}
    floats=[];delete c.fillText;sky.out=0
    // Cards: no desktop wording, nothing wider than the card, the last button always in reach.
-   const cards={pause,settings,book,shop,help:()=>document.querySelector('#help').onclick(),caught:()=>{fish=5;boss=-1;enter('net');land()}}
+   const cards={tonight,endNight,backup,pause,settings,book,shop,help:()=>document.querySelector('#help').onclick(),caught:()=>{fish=5;boss=-1;enter('net');land()}}
    for(const [name,show] of Object.entries(cards)){
     show()
     if(/click|mouse|wheel|\bpress\b/i.test(panel.innerText))problems.push('card '+name+': '+panel.innerText.match(/.{0,30}(click|mouse|wheel|\bpress\b).{0,20}/i)[0])
@@ -197,7 +197,7 @@ async function phoneScreens(){
     closePanel()}
    // Thumb controls: big enough, on screen and apart.
    data.chum=3;sky.out=5;x=1300;y=450;castLure();padLook='';padStep(0)
-   const all=['#pad-rod','#pad-act','#pad-flick','#pad-pace','#pad-light','#pad-chum','#book','#shop','#pause'].map(q=>[q,area(document.querySelector(q))]),wide=Math.max(innerWidth,innerHeight),high=Math.min(innerWidth,innerHeight)
+   const all=['#pad-rod','#pad-act','#pad-flick','#pad-pace','#pad-light','#pad-chum','#tonight','#book','#shop','#pause'].map(q=>[q,area(document.querySelector(q))]),wide=Math.max(innerWidth,innerHeight),high=Math.min(innerWidth,innerHeight)
    all.forEach(([q,r],i)=>{
     if(r.width<44||r.height<44||r.left<0||r.top<0||r.right>wide+.5||r.bottom>high+.5)problems.push(q+' '+[r.left,r.top,r.width,r.height].map(Math.round))
     all.slice(i+1).forEach(([o,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)problems.push(q+' overlaps '+o)})})

@@ -1,0 +1,205 @@
+'use strict'
+// Cutscenes. A scene is a list of shots, each a picture, a camera move and a line of
+// text. Shots move on by themselves; a click, a tap or Space goes to the next one and
+// Escape ends the scene. The lake is the game's own painting seen through a camera.
+let scene=null,sceneCam=null
+function playScene(shots,then){
+ if(panel.open)panel.close()
+ held=false;reset()
+ scene={shots,i:0,t:0,then,fade:1}
+ document.documentElement.classList.add('scene');sceneSound()
+}
+function sceneSound(){const s=scene.shots[scene.i];if(s.sound)s.sound()}
+function sceneNext(){
+ if(!scene)return
+ const s=scene.shots[scene.i]
+ // The first press finishes the line; the next one moves on.
+ if(scene.t<typing(s)){scene.t=typing(s);return}
+ if(scene.t<.35)return
+ if(++scene.i>=scene.shots.length){sceneEnd();return}
+ scene.t=0;sceneSound()
+}
+function sceneEnd(){
+ const then=scene&&scene.then;scene=null
+ document.documentElement.classList.remove('scene')
+ reset();if(then)then()
+}
+const typing=s=>.5+s.text.length*.03
+function shotTime(s){return s.len||Math.max(3.4,typing(s)+1.5+s.text.length*.028)}
+function sceneStep(dt){
+ scene.t+=dt
+ if(scene.t>=shotTime(scene.shots[scene.i])){scene.t=99;sceneNext()}
+}
+function sceneDraw(){
+ const s=scene.shots[scene.i],full=shotTime(s),k=clamp(scene.t/full),keep=time
+ time=keep+scene.t
+ c.save();c.fillStyle='#020b13';c.fillRect(-40,-40,W+80,H+80)
+ try{places[s.at](k,scene.t,s)}finally{time=keep;c.restore()}
+ // Letterbox, words and a soft cut.
+ const cut=clamp(Math.min(scene.t/.5,(full-scene.t)/.4))
+ c.save();c.fillStyle='#010a12';c.globalAlpha=1-cut;c.fillRect(0,0,W,H);c.globalAlpha=1
+ const bar=phone?Math.max(170,92/view.k):150;c.fillRect(0,0,W,74);c.fillRect(0,H-bar,W,bar)
+ const size=phone?Math.max(30,Math.min(44,15/view.k)):29
+ c.font=(s.who?'bold ':'italic ')+size+'px '+(s.who?'Consolas,Menlo,monospace':'Georgia,serif');c.textAlign='left';c.letterSpacing='0px'
+ const rows=storyLines(s.text,phone?1420:1180);let left=Math.floor(Math.max(0,scene.t-.4)/.03)
+ const wide=Math.max(...rows.map(r=>c.measureText(r).width)),x0=W/2-wide/2,y0=H-bar/2-(rows.length-1)*size*.66+size*.3
+ rows.forEach((r,i)=>{c.fillStyle=s.who?'#9fe0d8':'#f3e6c8';c.fillText(r.slice(0,Math.max(0,left)),x0,y0+i*size*1.32);left-=r.length})
+ c.textAlign='right';c.font='bold '+(phone?Math.max(24,11/view.k):21)+'px Consolas,Menlo,monospace';c.fillStyle='#6f9097'
+ if(scene.t>typing(s))c.fillText(phone?'TAP ▸':'CLICK ▸    ESC SKIPS',W-40,48)
+ c.restore()
+}
+// Camera: centre and zoom move from one framing to another.
+const ease=k=>k*k*(3-2*k),mix=(a,b,k)=>a+(b-a)*k
+function shootLake(k,from,to,extra){
+ const e=ease(k),u=mix(from[0],to[0],e),v=mix(from[1],to[1],e),z=mix(from[2],to[2],e),hw=W/2/z,hh=H/2/z
+ c.translate(W/2,H/2);c.scale(z,z);c.translate(-clamp(u,hw,W-hw),-clamp(v,hh,H-hh))
+ // The rod finds the angler's hand through this camera.
+ const was=state;state='title';sceneCam=c.getTransform()
+ try{lakeView();homeDraw();tackle();skyDraw();if(extra)extra()}finally{state=was;sceneCam=null}
+}
+function night(top='#0a1a28',low='#123245'){
+ const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,low);c.fillStyle=g;c.fillRect(0,0,W,H)
+}
+// Drizzle in front of the drawn places.
+function drizzle(n=60,col='#86c2e655'){for(let i=0;i<n;i++){const q=(scene.t*(.9+hash(i,3)*.5)+hash(i,4))%1,u=hash(i,5)*W-q*60;line(u,q*H,u-7,q*H+26,col,2)}}
+function planks(x0,y0,w,h,each,tones){
+ for(let i=0;i*each<w;i++){
+  const u=x0+i*each,t=tones[Math.floor(hash(i,11)*tones.length)];box(u,y0,each-3,h,t);box(u,y0,3,h,'#ffffff12');box(u+each-6,y0,3,h,'#0006')
+  for(let j=0;j<5;j++)box(u+8+hash(i,j+20)*(each-24),y0+hash(i,j+30)*h,2,30+hash(i,j+40)*70,'#0000002b')
+ }
+}
+function daylight(a){
+ const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffc48a');g.addColorStop(.35,'#d98a7a');g.addColorStop(1,'#3a4a66')
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=a*.62;c.fillStyle=g;c.fillRect(-40,-40,W+80,H+80);c.restore()
+}
+const places={
+ lake:(k,t,s)=>{const h=homeBoat;if(s.home)homeBoat=s.home;try{shootLake(k,s.from||[836,470,1],s.to||[836,470,1.06],s.extra)}finally{homeBoat=h}},
+ dawn:(k,t,s)=>{const keep=time,r=sky.rain,w=sky.flash;time=DAWN_TIME+60+110*k;sky.rain=0;sky.flash=0;try{shootLake(k,s.from||[836,470,1.05],s.to||[836,430,1.2],s.extra)}finally{time=keep;sky.rain=r;sky.flash=w}
+  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);daylight(.5+.4*k)},
+ // The dock, with whatever has been brought back to it.
+ dock:(k,t,s)=>{
+  const has=s.has||[]
+  c.save();c.translate(W/2,H/2);c.scale(1.5+k*.08,1.5+k*.08);c.translate(-1000,-250);lakeView();c.restore()
+  if(s.day)daylight(.8);else{c.fillStyle='#02101a99';c.fillRect(0,0,W,H)}
+  const u=560+k*26
+  // Boards running out over the water.
+  c.save();c.translate(u,0)
+  for(let i=0;i<9;i++){const y0=560+i*i*5.2+i*14,gap=5.2*(2*i+1)+15;box(-640+i*-30,y0,1700+i*60,gap,['#3a2b20','#453325','#33261c'][i%3]);box(-640+i*-30,y0,1700+i*60,3,'#7a5f44');box(-640+i*-30,y0+gap-5,1700+i*60,4,'#0b0806')}
+  if(s.day){c.fillStyle='#14100c';c.beginPath();c.moveTo(640,470);c.quadraticCurveTo(860,590,1090,455);c.lineTo(1040,556);c.quadraticCurveTo(860,610,700,556);c.fill();c.fillStyle='#6b4a32';c.beginPath();c.moveTo(652,478);c.quadraticCurveTo(860,592,1078,464);c.lineTo(1034,548);c.quadraticCurveTo(860,598,706,548);c.fill();for(let j=1;j<4;j++){c.strokeStyle='#3a2719';c.lineWidth=3;c.beginPath();c.moveTo(658+j*12,480+j*17);c.quadraticCurveTo(860,586+j*5,1070-j*10,468+j*18);c.stroke()}c.strokeStyle='#c9ab74';c.lineWidth=6;c.beginPath();c.moveTo(205,560);c.quadraticCurveTo(430,640,662,492);c.stroke()}
+  // The post.
+  box(140,150,74,560,'#0b0806');box(146,150,62,556,'#4a3626');box(146,150,14,556,'#6d523a');box(196,150,12,556,'#2c1f15')
+  for(let j=0;j<12;j++)box(156+hash(j,2)*36,170+j*44,3,24,'#2c1f15')
+  box(130,136,94,18,'#5b4430');box(130,136,94,5,'#8a6c4d')
+  // Iron bracket, and the bell on it.
+  box(208,212,190,12,'#12181c');box(208,212,190,4,'#46565e');line(214,290,330,222,'#12181c',10);line(214,288,328,221,'#39474e',3)
+  if(has.includes('bell')){
+   const a=Math.sin(t*3.2)*.2*(s.ring?1:.12);c.save();c.translate(366,224);c.rotate(a)
+   box(-4,0,8,20,'#12181c');c.fillStyle='#1c1206';c.beginPath();c.moveTo(-30,24);c.quadraticCurveTo(-34,82,-62,112);c.lineTo(62,112);c.quadraticCurveTo(34,82,30,24);c.closePath();c.fill()
+   c.fillStyle='#b98a2e';c.beginPath();c.moveTo(-25,28);c.quadraticCurveTo(-29,82,-54,107);c.lineTo(54,107);c.quadraticCurveTo(29,82,25,28);c.closePath();c.fill()
+   c.fillStyle='#ffe08a';c.beginPath();c.moveTo(-17,32);c.quadraticCurveTo(-20,80,-38,103);c.lineTo(-24,103);c.quadraticCurveTo(-9,78,-8,32);c.fill();box(-54,96,108,6,'#8a641c');box(-8,112,16,16,'#3a2a0c')
+   if(s.ring)for(let j=0;j<3;j++){const q=(t*.5+j/3)%1;c.globalAlpha=(1-q)*.5;ring(0,80,60+q*340,'#ffe08a',3)}
+   c.restore()
+  }else{box(352,224,28,8,'#12181c');for(let j=0;j<4;j++)box(354+j*7,232,4,5+hash(j,9)*8,'#5d6d74')}
+  if(has.includes('rope'))for(let j=0;j<5;j++){c.strokeStyle='#1a120a';c.lineWidth=20;c.beginPath();c.ellipse(560,664-j*17,120-j*5,28,0,0,PI*2);c.stroke();c.strokeStyle=j%2?'#c9ab74':'#b09259';c.lineWidth=13;c.stroke();c.strokeStyle='#e8cf9a';c.lineWidth=2;c.setLineDash([7,11]);c.stroke();c.setLineDash([])}
+  else if(s.bow){line(160,560,250,640,'#b09259',11);c.strokeStyle='#c9ab74';c.lineWidth=10;c.beginPath();c.ellipse(238,650,32,15,-.4,0,PI*2);c.stroke();c.beginPath();c.ellipse(296,646,32,15,.4,0,PI*2);c.stroke()}
+  if(has.includes('light')){glow(176,120,260,'#ffac4566');box(160,84,32,44,'#1a120a');box(165,90,22,32,'#ffcf7a');box(171,98,10,20,'#fff6d8')}
+  if(s.glove){c.fillStyle='#1a120a';c.beginPath();c.ellipse(620,676,58,20,.1,0,PI*2);c.fill();c.fillStyle='#8a3b34';c.beginPath();c.ellipse(618,670,50,17,.1,0,PI*2);c.fill();for(let j=0;j<4;j++){c.beginPath();c.ellipse(664+j*3,654+j*10,22,6,.15,0,PI*2);c.fill()}box(566,660,14,22,'#e2d2b8')}
+  c.restore();drizzle(s.dry?0:70)
+ },
+ // The left cabin's door: nailed or open, dirty or blue, dark or lit.
+ door:(k,t,s)=>{
+  const day=s.day;night(day?'#8a6f6a':'#081420',day?'#caa27a':'#0e2230')
+  c.save();c.translate(W/2,H/2);c.scale(1.02+k*.07,1.02+k*.07);c.translate(-W/2,-H/2)
+  planks(0,-60,W,H+160,118,day?['#6f5642','#7b604a','#654d3a']:['#231c19','#2a211c','#1e1815'])
+  const x0=610,w=360,blue=s.blue?(day?['#4f86a8','#5b93b5','#467a9a']:['#234a63','#28536e','#1f4259']):['#2f2a27','#383230','#2a2522']
+  box(x0-34,120,w+68,H,'#0d0a09');box(x0-26,128,w+52,H,day?'#8f7258':'#3a2c22')
+  if(s.open){const g=c.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,'#ffb861');g.addColorStop(1,'#7a3f1c');c.fillStyle=g;c.fillRect(x0,150,w,H);box(x0+60,470,240,16,'#4a2c18');box(x0+80,486,14,200,'#3a2212');box(x0+266,486,14,200,'#3a2212');box(x0+150,420,50,50,'#2c3a40');box(x0+196,432,22,8,'#2c3a40');for(let j=0;j<3;j++){const q=(t*.35+j/3)%1;c.globalAlpha=(1-q)*.5;c.fillStyle='#fff';c.beginPath();c.arc(x0+175+Math.sin(q*6+j)*12,412-q*120,9+q*20,0,PI*2);c.fill()}c.globalAlpha=1
+   for(let j=0;j<3;j++)box(x0-150+j*48,150,46,H,blue[j]);box(x0-20,480,12,12,'#d8b25a')}
+  else{for(let j=0;j<6;j++){box(x0+j*60,150,58,H,blue[j%3]);box(x0+j*60,150,3,H,'#ffffff18')}
+   box(x0+w-52,490,20,20,'#12100c');box(x0+w-50,492,14,14,'#b08a3e')
+   if(!s.blue)for(let j=0;j<40;j++)box(x0+hash(j,1)*w,160+hash(j,2)*620,20+hash(j,3)*50,3,'#0000003a')}
+  if(s.nails){for(const y0 of [300,560]){box(x0-60,y0,w+120,52,'#100c0a');box(x0-56,y0+4,w+112,44,'#54402f');box(x0-56,y0+4,w+112,8,'#7a6048');for(const u of [x0-36,x0-12,x0+w+4,x0+w+30]){box(u,y0+20,9,9,'#0b0908');box(u+1,y0+20,4,4,'#9a5a3a');box(u+3,y0+29,3,18,'#6b3a2266')}}}
+  // The window.
+  const lit=s.lit?1:0;box(1130,250,300,260,'#0b0807');box(1142,262,276,236,lit?'#ffb85c':'#0c151b');if(lit){glow(1280,380,420,'#ffac4588');c.fillStyle='#fff1c4';c.fillRect(1262,400,14,40)}else{c.globalAlpha=.2;line(1160,480,1250,270,'#b5d6e4',12);c.globalAlpha=1}
+  box(1274,262,12,236,'#2a1e16');box(1142,374,276,12,'#2a1e16')
+  if(s.cups){c.translate(0,-110);box(360,800,900,200,day?'#8f7a62':'#2a2420');box(360,800,900,10,'#d2b48c');for(const [u,f] of [[560,1],[690,0]]){box(u-4,736,68,68,'#2a1a12');box(u,740,60,60,'#e9dcc2');box(u,740,60,9,f?'#5a3118':'#b9a98c');box(u+60,752,16,28,'#e9dcc2');box(u+60,758,8,16,'#8f7a62');if(f)for(let j=0;j<3;j++){const q=(t*.4+j/3)%1;c.globalAlpha=(1-q)*.5;c.fillStyle='#fff';c.beginPath();c.arc(u+30+Math.sin(q*5+j)*10,730-q*90,6+q*15,0,PI*2);c.fill()}c.globalAlpha=1}}
+  c.restore();if(!day)drizzle(50)
+ },
+ // The radio on the seat.
+ radio:(k,t,s)=>{
+  night('#0a1218','#1b140f');planks(-40,560,W+80,460,210,['#3f2e21','#4a3727','#372819'])
+  box(-40,556,W+80,8,'#8a6c4d');glow(1330,480,620,'#ff9a3a44')
+  c.save();c.translate(W/2+Math.sin(k*2)*8,430+(s.hum?Math.sin(t*40)*.6:0));const z=1.15+k*.1;c.scale(z,z)
+  c.fillStyle='#0006';c.beginPath();c.ellipse(0,176,290,24,0,0,PI*2);c.fill()
+  line(170,-110,290,-330,'#12181c',8);line(170,-110,290,-330,'#8fa0a6',3)
+  box(-256,-126,512,296,'#0c0a08');box(-246,-116,492,276,'#4f5a3f');box(-246,-116,492,14,'#7f8c66');box(-246,140,492,20,'#333b29')
+  box(-220,-84,230,210,'#1a1d15');for(let i=0;i<9;i++)for(let j=0;j<8;j++)box(-208+i*24,-72+j*25,12,12,'#39402f')
+  box(36,-84,184,74,'#1a120a');box(42,-78,172,62,s.off?'#3a3020':'#ffb44a');if(!s.off)glow(128,-46,150,'#ffac4577')
+  for(let i=0;i<11;i++)box(50+i*15,-70,2,i%5?10:22,'#3a1c08');const n=128+Math.sin(t*.9)*40*(s.off?0:1);box(n,-76,3,58,'#b3261e')
+  for(const u of [78,178]){c.fillStyle='#12100c';c.beginPath();c.arc(u,60,34,0,PI*2);c.fill();c.fillStyle='#8f8468';c.beginPath();c.arc(u,60,28,0,PI*2);c.fill();line(u,60,u+Math.cos(t*.2+u)*22,60+Math.sin(t*.2+u)*22,'#2a2418',5)}
+  if(s.watch){c.fillStyle='#0c0a08';c.beginPath();c.arc(360,120,62,0,PI*2);c.fill();c.fillStyle='#b98a2e';c.beginPath();c.arc(360,120,56,0,PI*2);c.fill();c.fillStyle='#f3ead2';c.beginPath();c.arc(360,120,45,0,PI*2);c.fill();for(let i=0;i<12;i++)box(358+Math.sin(i*PI/6)*38,118-Math.cos(i*PI/6)*38,4,4,'#2a1a12');const h=4.733*PI/6,m=44*PI/30;line(360,120,360+Math.sin(h)*22,120-Math.cos(h)*22,'#2a1a12',6);line(360,120,360+Math.sin(m)*35,120-Math.cos(m)*35,'#2a1a12',4)}
+  if(!s.off)for(let j=0;j<3;j++){const q=(t*.6+j/3)%1;c.globalAlpha=(1-q)*.35;ring(-104,20,40+q*300,'#9fe0d8',3)}
+  c.restore()
+ },
+ // Under the boat, with a shape in it.
+ deep:(k,t,s)=>{
+  night('#0f4256','#01070d')
+  c.save();c.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const u=300+i*230+Math.sin(t*.4+i)*40;c.globalAlpha=.05+.03*Math.sin(t+i*2);c.fillStyle='#7fd0e0';c.beginPath();c.moveTo(u,0);c.lineTo(u+70,0);c.lineTo(u-120,H);c.lineTo(u-330,H);c.fill()}c.restore()
+  // The hull and the lantern, far above.
+  c.fillStyle='#02101a';c.beginPath();c.ellipse(W/2+60,60,230,34,0,0,PI);c.fill()
+  if(!s.dark)glow(W/2+230,40,170,'#ffac4577')
+  for(let i=0;i<50;i++){c.globalAlpha=.25+.3*hash(i,6);const q=(hash(i,7)+t*.02*(1+hash(i,8)))%1;box(hash(i,9)*W+Math.sin(t+i)*8,H*(1-q),3,3,'#b5e2e6')}
+  c.globalAlpha=1
+  const keep=[fish,giant,swim,boss];fish=s.fish;boss=-1
+  try{newFish();newGiant();swim.tail=t*2.2;c.save();c.globalAlpha=clamp(k*3)*.95
+   const u=mix(W+420,W*.42,ease(clamp(k*1.15))),v=560+Math.sin(t*.8)*24,z=2.1+k*.5
+   c.translate(u,v);c.scale(z,z);drawGiant(0,0,Math.sin(t*.7)*.05,1);c.restore()
+  }finally{[fish,giant,swim,boss]=keep}
+  const g=c.createRadialGradient(W/2,H/2,260,W/2,H/2,980);g.addColorStop(0,'#01070d00');g.addColorStop(1,'#01070df0');c.globalAlpha=1;c.fillStyle=g;c.fillRect(0,0,W,H)
+ },
+ // Letters cut under the seat.
+ carve:(k,t)=>{
+  night('#140d08','#0a0604');planks(-40,160,W+80,620,330,['#5a4230','#644a36','#523b2a'].slice(0,3))
+  glow(500+k*600,420,620,'#ff9a3a66');c.font='900 190px Georgia,serif';c.textAlign='center';c.letterSpacing='26px'
+  c.fillStyle='#8f6d4c';c.fillText('RUTH',W/2+16,548);c.fillStyle='#1d120a';c.fillText('RUTH',W/2+12,543);c.letterSpacing='0px'
+ },
+ dark:()=>{}}
+
+// What plays when.
+const L=(from,to,text,more)=>({at:'lake',from,to,text,...more}),V=s=>({...s,who:1})
+const knock=()=>tone(140,60,.5,.1),bellRing=()=>ringBell(),static_=()=>hiss(3000,.05,.6),low=()=>{tone(58,40,1.6,.14);tone(87,62,1.3,.07,.3)}
+const scenes={
+ prologue:()=>[
+  L([836,300,1.05],[836,330,1.25],'There is a lake at the end of the road, and a boat nobody has used since autumn.'),
+  L([520,150,3.2],[520,140,2.6],'Two cabins. One light you can explain.'),
+  L([430,390,2.2],[425,370,2.7],'The boat came cheap. So did the lantern. Nobody at the shop would say whose they were.'),
+  {at:'radio',text:'The radio under the seat was free. You had not switched it on.',sound:static_}],
+ open:[null,
+  ()=>[{at:'radio',text:'The radio is already on when you step aboard. You are fairly sure you turned it off.',hum:1,sound:static_},L([520,160,2.8],[520,140,3.4],'Across the water, the left cabin has its light on.')],
+  ()=>[{at:'dock',text:'There is an iron bracket on the end of the dock where a bell used to hang.'},{at:'dock',text:'The bolts were not unscrewed. They were bitten.',sound:knock}],
+  ()=>[{at:'dock',has:['bell'],text:'The wind has been trying the shutters since noon.'},{at:'radio',text:'The other station says clear skies. This station breathes in, and does not say anything.',sound:static_}],
+  ()=>[{at:'dock',has:['bell'],bow:1,text:'Forty feet of mooring rope are missing from the dock.'},{at:'dock',has:['bell'],bow:1,text:'The end that is left has been tied, very neatly, in a bow.'}],
+  ()=>[{at:'door',nails:1,text:'You go and look at the left cabin in daylight, or what passes for it.'},{at:'door',nails:1,blue:1,text:'Under the dirt, the door is blue.',sound:()=>chord(294,349,440)}],
+  ()=>[{at:'radio',watch:1,text:'There is a pocket watch on the seat. It stopped at 4:44.'},{at:'radio',watch:1,text:'It is still warm.',sound:knock}],
+  ()=>[{at:'dock',has:['bell','rope','light'],text:'Bell. Rope. Light. You check each one twice.'},{at:'radio',hum:1,text:'The radio hums on the seat beside you, and neither of you says much.'}]],
+ close:[
+  ()=>[L([430,390,1.6],[430,360,1.2],'You tie up at the dock. The radio clicks off before you can ask whose boat this was.')],
+  ()=>[{at:'door',nails:1,text:'Walking back, you pass the left cabin. The door is nailed shut.',sound:knock},{at:'door',nails:1,text:'The nails are old.'}],
+  ()=>[{at:'dock',has:['bell'],ring:1,text:'You hang the bell on its bracket. It rings once by itself.',sound:bellRing},L([1146,140,2.6],[1146,130,3.2],'Far out on the water, something answers.',{sound:()=>setTimeout(bellRing,900)})],
+  ()=>[{at:'dock',has:['bell'],dry:1,text:'The rain stops as your foot touches the dock.'},{at:'dock',has:['bell'],dry:1,glove:1,text:'In the bottom of the boat is a glove that isn’t yours.'}],
+  ()=>[{at:'dock',has:['bell','rope'],text:'You coil the rope by the bell. It is dry. It has never been dry.'}],
+  ()=>[{at:'carve',text:'On the underside of your seat, cut with a knife.',sound:knock},L([430,380,2.4],[430,370,1.5],'The boat was always hers. So is the lantern.')],
+  ()=>[{at:'door',blue:1,nails:1,lit:1,text:'You set her flame in the window of the left cabin.',sound:()=>chord(392,494,587)},L([520,140,3.4],[700,300,1.2],'From the water it must look very small. It must look like a star.')],
+  null],
+ // Before a fight, and at the turn of the story.
+ [TOLL]:()=>[{at:'deep',fish:TOLL,text:'Something is ringing, a long way down.',sound:()=>{low();bellRing()}},V({at:'deep',fish:TOLL,text:'“That’s it. That’s the one that took it.”'})],
+ [COIL]:()=>[{at:'deep',fish:COIL,text:'She is longer than the boat. She is longer than the dock.',sound:low},V({at:'deep',fish:COIL,text:'“Don’t let her get a loop on you. She got one on me.”'})],
+ [EATER]:()=>[{at:'deep',fish:EATER,text:'It has come up under the light, to look at it.',sound:low},V({at:'deep',fish:EATER,dark:1,text:'“I saw its teeth. And then I didn’t see anything.”'})],
+ boat:()=>[L([1000,230,1.8],[930,190,3.4],'There is a woman in the other boat. She is holding a radio to her mouth.',{sound:static_,home:.45}),V({at:'radio',hum:1,text:'“She’s saying everything I’m saying.”'}),L([900,200,2.6],[520,330,1.5],'Nobody says anything for a while. The lantern does not go out.',{home:.45})],
+ ending:()=>[
+  {at:'dawn',text:'The radio clicks, and then it is only a radio.',sound:static_},
+  {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'You row in with the sun on your back. A second boat is tied at the dock, with forty feet of dry rope, in a very neat bow.',sound:bellRing},
+  {at:'door',blue:1,day:1,open:1,text:'The nails are gone from the blue door. Somebody has put the kettle on.',sound:()=>chord(262,330,392,523)},
+  {at:'door',blue:1,day:1,cups:1,lit:1,text:'Two cups stand on the step. One of them is full, and one of them is yours.'},
+  V({at:'door',blue:1,day:1,cups:1,lit:1,text:'“Keep the lantern. You’re better at it than I was. Somebody new will want teaching.  — R.”'}),
+  {at:'dawn',from:[430,380,2.2],to:[836,470,1],text:'Stay till dawn, she wrote. You did.',sound:()=>chord(392,523,659,784),len:8}]}

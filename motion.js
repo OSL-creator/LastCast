@@ -37,7 +37,8 @@ function crew(){
  line(373,399,406,377,'#ad7235',4)
  layer('M411 377L423 376L429 382L427 396L419 401L408 399L406 388Z')
  // Back to game pixels: a slow phone draws on a smaller canvas.
- const m=c.getTransform(),q=canvas.width/W
+ let m=c.getTransform();const q=sceneCam?1:canvas.width/W
+ if(sceneCam)m=sceneCam.inverse().multiply(m)
  gripX=(m.a*405+m.c*378+m.e)/q;gripY=(m.b*405+m.d*378+m.f)/q
  // Crank pin drives a two-link sleeve and wrist.
  const hx=413-11*cos(crank),hy=389+11*sin(crank)

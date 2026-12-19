@@ -1,0 +1,62 @@
+'use strict'
+// Comfort settings and moving a save between devices. Everything defaults to how
+// the game has always played.
+const volumes=[1,.75,.5,.25]
+function loudness(){return data.mute?0:.72*(data.volume>0&&data.volume<=1?data.volume:1)}
+// Tap once to start reeling and again to stop, for hands that tire of holding.
+function tapReel(){return !!data.tapReel&&(state==='wait'||state==='fight')}
+function buzz(ms){if(phone&&!data.noBuzz&&navigator.vibrate)try{navigator.vibrate(ms)}catch{/* Not allowed here. */}}
+function settings(){
+ const row=(id,name,text,value)=>'<div class="row"><div>'+name+'<small>'+text+'</small></div><button data-set="'+id+'">'+value+'</button></div>'
+ modal('Settings',
+  row('volume','Volume','How loud the lake is.',Math.round((data.volume||1)*100)+'%')+
+  row('tapReel','Reeling','Hold the button down, or tap once to start and again to stop.',data.tapReel?'Tap':'Hold')+
+  row('calm','Calm picture','No screen shake and much softer lightning.',data.calm?'On':'Off')+
+  (phone&&navigator.vibrate?row('noBuzz','Buzz','A short buzz when a fish bites.',data.noBuzz?'Off':'On'):'')+
+  row('backup','Save code','Keep a copy of your save, or move it to another device.','Open')+
+  '<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>'+homeTip(),[
+  [data.mute?'Sound off':'Sound on',()=>{mute();settings()}],
+  [guided?'Guide on':'Guide off',()=>{guided=!guided;data.trained=!guided;save();settings()}],
+  ['Back',closePanel]])
+ panel.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.set
+  if(id==='backup'){backup();return}
+  if(id==='volume'){data.volume=volumes[(volumes.indexOf(data.volume||1)+1)%volumes.length];audio();tone(440,440,.2)}
+  else data[id]=!data[id]
+  save();settings()
+ })
+}
+// A save as one line of text.
+const CODE='LC1.'
+function saveCode(){return CODE+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data))))}
+function readCode(text){
+ try{
+  const s=text.replace(/\s/g,'')
+  if(!s.startsWith(CODE))return null
+  const json=new TextDecoder().decode(Uint8Array.from(atob(s.slice(CODE.length)),c=>c.charCodeAt(0))),d=JSON.parse(json)
+  // Names and numbers from a save are shown in cards, so nothing in it may be markup.
+  if(/[<>&]|__proto__/.test(json)||!d||typeof d!=='object'||!(d.v>=2)||!(d.coins>=0))return null
+  if(!Array.isArray(d.gear)||d.gear.length!==3||d.gear.some(n=>!(n>=0&&n<=3)))return null
+  for(const k of ['records','trophies','bosses'])if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))return null
+  for(const k of ['owned','odd','eggs'])if(!Array.isArray(d[k]))return null
+  return d
+ }catch{return null}
+}
+function backup(){
+ modal('Save code','<p>Copy this code and keep it, or paste it into Last Cast on another device.</p><textarea id="code" rows="3" spellcheck="false" autocapitalize="off" aria-label="Save code"></textarea><small id="code-note">Loading a code replaces the save on this device.</small>',[
+  ['Copy',async()=>{
+   const box=panel.querySelector('#code');box.value=saveCode();box.select()
+   let ok=false
+   try{await navigator.clipboard.writeText(box.value);ok=true}catch{try{ok=document.execCommand('copy')}catch{/* The code is selected for the player to copy. */}}
+   const n=panel.querySelector('#code-note');if(n)n.textContent=ok?'Copied. '+data.coins+' coins, night '+data.night+'.':'Select the code above and copy it.'
+  }],
+  ['Load',()=>{
+   const n=panel.querySelector('#code-note'),d=readCode(panel.querySelector('#code').value)
+   if(!d){n.textContent='That is not a Last Cast save code.';return}
+   modal('Replace this save?','<p>This device: '+data.coins+' coins, night '+data.night+', '+totalCatches()+' fish.<br>The code: '+Number(d.coins)+' coins, night '+Number(d.night||1)+'.</p><small>Your present save will be gone from this device.</small>',[
+    ['Keep mine',backup],
+    ['Replace',()=>{data=d;save();location.reload()}]])
+  }],
+  ['Back',settings]])
+ panel.querySelector('#code').value=saveCode()
+}

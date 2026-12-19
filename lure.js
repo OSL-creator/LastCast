@@ -47,7 +47,11 @@ function twitch(e){
  l.track.push({t:now,x:e.clientX,y:e.clientY})
  const dx=(l.track.length===1?e.movementX:e.clientX-l.track[0].x)*scale
  const dy=(l.track.length===1?e.movementY:e.clientY-l.track[0].y)*scale
- const length=Math.hypot(dx,dy)
+ flick(dx,dy)
+}
+// A sharp twitch of the lure, from a mouse flick or the phone's FLICK button.
+function flick(dx,dy){
+ const l=lure,length=Math.hypot(dx,dy)
  if(length<42)return
  if(speed===2&&length>=100)l.jerk=age
  if(age-l.lastTap<.21)return
@@ -155,7 +159,9 @@ function lureHud(){
  const l=lure
  const status=l.following?(held?'FOLLOWING  /  RELEASE NOW':'FOLLOWING  /  GET READY'):l.target>=0?species[l.target][0].toUpperCase()+'  /  INVESTIGATING':
   speed===2?'SHORT BURSTS + A SHARP JERK':l.taps&&age-l.lastTap<1.5?'PAUSE AND FLICK AGAIN':'HOLD TO REEL OR LET IT SINK'
- label(status,770,27,l.following?gold:ice)
+ label(steadyText(status),phone?850:770,27,l.following?gold:ice)
+ // On a phone the speed button shows this.
+ if(phone)return
  speeds.forEach((name,i)=>label(name,833,23,i===speed?gold:'#87aeb6',836+(i-1)*175))
  label('WHEEL OR 1–3  /  SPEED     J  /  LURE GUIDE',891,22)
 }

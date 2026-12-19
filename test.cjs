@@ -21,6 +21,9 @@ await p.waitForFunction(()=>time>.15)
 // Hold the weather and the lantern steady so scripted casts never meet the moon by chance.
 const calmSky=()=>p.evaluate(()=>{sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;shadow.fish=-1;shadow.next=1e9})
 await calmSky()
+// Scripted fights answer each arrow through the arrow keys, exactly as a player would.
+const bots=()=>p.evaluate(()=>{window.answer=()=>{steer(dir>0?260:690);if(ask==='shake')['left','right','left'].forEach(counterKey);else counterKey(ask)}})
+await bots()
 const shot=name=>process.env.UPDATE_SCREENSHOTS&&p.screenshot({path:__dirname+'/'+name+'.png'})
 await shot('splash')
 await p.click('#help')
@@ -76,6 +79,7 @@ await p.getByText('Cast again').click()
 await p.reload()
 await p.waitForFunction(()=>time>.1)
 await calmSky()
+await bots()
 assert.equal(await p.evaluate(()=>data.streak),1)
 assert.equal(await p.evaluate(()=>guided),false)
 await p.click('#play')
@@ -107,7 +111,7 @@ const result=await p.evaluate(()=>{
   let peak=0,speed=0
   for(let j=0;j<3600&&state==='fight';j++){
    held=phase!=='warn'
-   if(phase==='run')steer(dir>0?260:690)
+   if(phase==='run')answer()
    step(1/120)
    peak=Math.max(peak,swim.z);speed=Math.max(speed,Math.abs(swim.vy))
   }
@@ -196,7 +200,7 @@ const v5=await p.evaluate(()=>{
   for(let j=0;j<limit&&state==='fight';j++){strategy();step(1/120)}
   return state
  }
- function normal(){held=phase!=='warn'&&!swim.snag;if(phase==='run')steer(dir>0?260:690)}
+ function normal(){held=phase!=='warn'&&!swim.snag;if(phase==='run')answer()}
  // Lift in short strokes, and only while the gauge has room.
  function pump(){
   if(phase==='run')held=held?swim.hold<.5&&tension<.85:tension<.6
@@ -422,7 +426,7 @@ const v5=await p.evaluate(()=>{
   take(COIL);reset();x=1290;y=460;castLure();until(()=>state!=='wait',4);check(state==='bite'&&fish===COIL&&shadow.fish<0&&boss===-1,'shadow takes the lure '+state+' '+fish)
   advance(2);check(state==='lost'&&shadow.again===COIL&&shadow.next<=210,'a missed boss comes back '+shadow.again+' '+shadow.next)
   // One bot per trick, then the same fight with the trick ignored.
-  const runs=()=>{held=phase!=='warn'&&!(phase==='run')&&tension<.8;if(phase==='run'&&swim.window>0)steer(dir>0?260:690);else if(phase==='rest')aim=470}
+  const runs=()=>{held=phase!=='warn'&&!(phase==='run')&&tension<.8;if(phase==='run'&&swim.window>0)answer();else if(phase==='rest')aim=470}
   const toll=()=>{runs();if(giant.lead>0||giant.hit>0)held=false}
   const coil=()=>{held=phase==='rest'&&tension<.8;aim=giant.way>0?290:650}
   const eater=()=>{runs();if(sky.out>0)lampKey()}

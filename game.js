@@ -132,6 +132,8 @@ function tone(hz,end=hz,d=.12,v=.08,delay=0){
 }
 function chord(...notes){notes.forEach((n,i)=>tone(n,n,.44,.1,i*.095))}
 let guided=!data.trained, crank=0, lean=0
+// Set by touch.js on a touchscreen.
+let phone=false
 let state='title',age=0,time=0,held=false,aim=445,power=0,x=1200,y=445,
  spotX=1240,spotY=445,fish=1,weight,accurate=false,perfect=false,tension=.5,dist,energy,stress,
  phase,remaining,dir,counter,rod=0,fightTime,counters,mistakes,tick=0,
@@ -189,10 +191,6 @@ function canCounter(){
 }
 function steer(value){
  aim=clamp(value,255,705)
- if(canCounter() && (value-470)*dir< -95){
-  counter=true;counters++;tension=Math.max(.29,tension-.18);energy=clamp(energy-.11)
-  say('PERFECT COUNTER',.65);giantCounter();chord(659,988);shake=4;splash(12)
- }
 }
 function netPosition(){return .5+.5*Math.cos(age*netSpeed())}
 // The middle 18 of the 32 gauge segments are gold, or the middle 12 for rare fish.
@@ -207,12 +205,14 @@ function fight(dt){
  if(remaining<=0){
   if(phase==='rest'){
    dir=y>550?-1:y<360?1:rand()<.5?1:-1
-   phase='warn';remaining=guided?.95:.72;tone(355,610,.35)
+   phase='warn';remaining=.95;tone(355,610,.35);askMove()
   }else if(phase==='warn'){
-   startRun();phase='run';remaining=run*(boss===4?1.7:boss===3?1.45:1);counter=false;splash();shake=5
+   startRun();swingBase();phase='run';remaining=run*(boss===4?1.7:boss===3?1.45:1);counter=false;splash();shake=5
   }else{phase='rest';remaining=rest*(.84+rand()*.32);counter=false;tone(435,320)}
  }
- const running=phase==='run', opposed=rod*dir<-.45
+ // A move made during the warning counts as the run begins.
+ if(swing.done&&canCounter())counterHit()
+ const running=phase==='run', opposed=rod*dir<-.45||counter&&swing.brace
  // A burbot playing dead hardly pulls at all.
  const pull=advanceFish(dt)*(swim.still>0?.1:1)*giantPull()
  let extra=0
@@ -263,7 +263,7 @@ function fight(dt){
  }
  if(dist<=0&&swim.final&&remaining>0&&phase==='rest'&&swim.z===0){
   phase='rest';chord(523,784)
-  if(fish===7){enter('eight');eight={done:0,want:-1,cx:x,cy:y,need:boss===7?6:4,a0:0,t0:-1};say('IT CIRCLES THE BOAT',1.2)}
+  if(fish===7){enter('eight');eight={done:0,want:aim<400?1:-1,cx:x,cy:y,need:boss===7?6:4,a0:0,t0:-1};say('IT CIRCLES THE BOAT',1.2)}
   else enter('net')
  }
 }
@@ -337,6 +337,7 @@ function step(dt){
  for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=820*dt}
  particles=particles.filter(p=>p.vy<350);trail=trail.filter(p=>time-p.t<.8)
  rod+=(clamp((aim-470)/175,-1,1)-rod)*dt*10
+ rodSideStep(dt)
  switch(state){
  case 'charge':power=(1-Math.cos(age*2.45))/2;break
  case 'flight':
@@ -363,11 +364,14 @@ function step(dt){
 function modal(title,body,buttons){
  held=false
  if(state==='charge')enter('ready')
- panel.innerHTML='<h2>'+title+'</h2>'+body+(volatile?'<small>Storage unavailable. Session only.</small>':'')+'<footer></footer>'
+ const opening=!panel.open
+ panel.innerHTML='<h2>'+title+'</h2>'+tapText(body)+(volatile?'<small>Storage unavailable. Session only.</small>':'')+'<footer></footer>'
  for(let [text,action] of buttons){
   let b=document.createElement('button');b.textContent=text;b.onclick=action;panel.querySelector('footer').append(b)
  }
  panel.showModal()
+ // The dialog scrolls to its first enabled button, which can be at the bottom of the shop.
+ if(opening)panel.scrollTop=0
 }
 function closePanel(){panel.close();if(state==='caught'){floatCalm();reset()}}
 function land(){
@@ -480,19 +484,19 @@ function titleStar(){
 titleStar()
 const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to build power and release as the marker crosses the gold ring. </p><p><b>Lure.</b> Use the mouse wheel or 1–3 to select speed. Hold left-click for a steady retrieve, flick the mouse or leave the lure still. Press J for species tips. When a fish follows, release and click again on HOOK.</p>
 <p><b>Reel.</b> Hold left-click to bring the fish closer. Release when warned. Blue means reel in, cream is safe, red means let go.</p>
-<p><b>Counter.</b> When the arrow appears, move your mouse toward the top or bottom edge it points to, or tap ↑ or ↓. A counter weakens the run. Pike turn twice, so watch for a second arrow. Hold again to reel.</p>
+<p><b>Counter.</b> A dim arrow shows the move that is coming: up, down, left, right or shake. Let go, and when it turns gold move the mouse that way, or tap that arrow key. For a shake, wag the mouse from side to side. A counter weakens the run. Pike turn twice, so watch for a second arrow. Then hold again to reel.</p>
 <p><b>Land.</b> Click once in gold. A miss lets the fish escape and ends your streak.</p>
 <p><b>The night.</b> The weather worsens toward dawn. If the wind blows the lantern out, press L or click it to relight. New fish join the lake as you catch more, and a few legends are said to live here too. When a huge shadow crosses the water, cast at it.</p>`
 function pause(){
- modal('Fishing guide',instructions,[['Resume',closePanel]])
+ modal('Fishing guide',guideText(),[...phoneButtons(pause),['Resume',closePanel]])
 }
 function settings(){
- modal('Settings','<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>',[
+ modal('Settings','<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>'+homeTip(),[
   [data.mute?'Sound off':'Sound on',()=>{mute();settings()}],
   [guided?'Guide on':'Guide off',()=>{guided=!guided;data.trained=!guided;save();settings()}],
   ['Back',closePanel]])
 }
-document.querySelector('#help').onclick=()=>modal('How to play',instructions,[['Back',closePanel]])
+document.querySelector('#help').onclick=()=>modal('How to play',guideText(),[['Back',closePanel]])
 document.querySelector('#settings').onclick=settings
 document.querySelector('#play').onclick=()=>{
  audio();chord(294,440,587)
@@ -505,9 +509,10 @@ function soundIcon(){document.querySelector('#sound').style.opacity=data.mute?.4
 soundIcon()
 for(const [id,fn] of Object.entries({sound:mute,book,shop,pause}))document.querySelector('#'+id).onclick=fn
 panel.oncancel=e=>{e.preventDefault();closePanel()}
-function move(e){const r=canvas.getBoundingClientRect();if(!panel.open)steer((e.clientY-r.top)*941/r.height)}
-canvas.onpointermove=e=>{noteInput();move(e);twitch(e)}
+function move(e){const r=canvas.getBoundingClientRect();if(!panel.open){steer((e.clientY-r.top)*941/r.height);swingTo(e.clientX,e.clientY,Math.max(24,60*r.width/W),r)}}
+canvas.onpointermove=e=>{if(phone)return;noteInput();move(e);twitch(e)}
 canvas.onpointerdown=e=>{
+ if(phone){lakeTap(e);return}
  if(e.button!==0||!e.isPrimary)return
  // The first input after the angler dozes off only wakes him.
  if(noteInput())return
@@ -517,8 +522,8 @@ canvas.onpointerdown=e=>{
  if(!panel.open&&boatClick(u,v))return
  press();try{canvas.setPointerCapture(e.pointerId)}catch{/* Window handles release outside the canvas. */}
 }
-window.onpointerup=e=>{if(e.isPrimary&&e.button===0)release()}
-canvas.onpointercancel=()=>{held=false;if(state==='charge')reset()}
+window.onpointerup=e=>{if(!phone&&e.isPrimary&&e.button===0)release()}
+canvas.onpointercancel=()=>{if(phone)return;held=false;if(state==='charge')reset()}
 let typed=''
 window.onkeydown=e=>{
  if(panel.open||e.repeat||state==='title')return
@@ -526,7 +531,7 @@ window.onkeydown=e=>{
  typed=(typed+e.key.toLowerCase()).slice(-4)
  if(typed==='loon'){callLoon();typed=''}
  if(['1','2','3'].includes(e.key)){changeSpeed(Number(e.key)-1);return}
- let fn={Escape:pause,j:book,t:shop,m:mute,l:lampKey,c:tossChum,' ':press,ArrowUp:()=>steer(270),ArrowDown:()=>steer(690)}[e.key]
+ let fn={Escape:pause,j:book,t:shop,m:mute,l:lampKey,c:tossChum,' ':press,ArrowUp:()=>{steer(270);counterKey('up')},ArrowDown:()=>{steer(690);counterKey('down')},ArrowLeft:()=>counterKey('left'),ArrowRight:()=>counterKey('right')}[e.key]
  if(fn){e.preventDefault();fn()}
 }
 window.onkeyup=e=>{if(e.key===' ')release()}

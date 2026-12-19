@@ -13,6 +13,7 @@ function glow(x,y,r,color){
  let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');box(x-r,y-r,r*2,r*2,g)
 }
 function label(text,y,size=27,color=cream,x=836){
+ if(phone)return phoneLabel(tapText(text),y,size,color,x)
  c.font='bold '+size+'px Consolas,monospace';c.textAlign='center';c.letterSpacing='2px'
  c.lineWidth=6;c.strokeStyle='#011521';c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y)
 }
@@ -43,7 +44,7 @@ function lakeView(){
  // Rain thickens as a storm picks up: up to 2.5 times in a heavy storm, and
  // from 2.5 to 6 times in a severe one at the peak of a downpour.
  const heavy=sky.severe?2.5+3.5*sky.surge:1+1.5*clamp((sky.rain-.65)/.35)
- const drops=Math.round(rain.length*clamp(sky.rain*1.1)*heavy),slant=4+sky.gust*18+sky.surge*26,streak=1+sky.surge*1.6
+ const drops=Math.round(rain.length*clamp(sky.rain*1.1)*heavy*rainShare()),slant=4+sky.gust*18+sky.surge*26,streak=1+sky.surge*1.6
  const falling=new Path2D(),near=new Path2D()
  let rings=0
  for(let i=0;i<drops;i++){
@@ -103,31 +104,40 @@ function drawFish(u,v,angle,scale=1){
 // Paint the fish on its own small canvas, then tint it under water in one go.
 // A filter on each of the fish's thousand rectangles took gigabytes of graphics memory.
 let c2=null
+const canFilter='filter' in CanvasRenderingContext2D.prototype
 function fishSprite(u,v,angle,size,sub){
  if(!c2){const k=document.createElement('canvas');k.width=960;k.height=900;c2=k.getContext('2d')}
  const main=c,ax=300,ay=450
  c2.clearRect(0,0,960,900)
  c=c2;try{(fish>=TOLL?drawGiant:drawFish)(ax+u-Math.floor(u),ay+v-Math.floor(v),angle,size)}finally{c=main}
+ // Safari has no canvas filter: shade the fish on its own canvas instead.
+ if(sub>.05&&!canFilter){
+  c2.save();c2.globalCompositeOperation='source-atop';c2.globalAlpha=sub*.55;c2.fillStyle='#0a2c3c'
+  c2.fillRect(0,0,960,900);c2.restore()
+ }
  c.save()
- if(sub>.05)c.filter='brightness('+(1-sub*.5).toFixed(2)+') saturate('+(1-sub*.65).toFixed(2)+')'
+ if(sub>.05&&canFilter)c.filter='brightness('+(1-sub*.5).toFixed(2)+') saturate('+(1-sub*.65).toFixed(2)+')'
  c.drawImage(c2.canvas,Math.floor(u)-ax,Math.floor(v)-ay);c.restore()
 }
 function tackle(){
  let fighting=state==='fight'||state==='net'||state==='eight',casting=['title','ready','charge'].includes(state)
  let run=fighting&&phase==='run', load=fighting?tension:state==='charge'?-power*.8:.1
- let tx=617+load*46+rod*30,ty=205+rod*78+load*85+sin(time*2)*4
+ let tx=617+load*46+rod*30+rodSide*64,ty=205+rod*78+load*85+sin(time*2)*4
  if(fighting){
   tx+=swim.load*32+sin(time*62)*swim.kick*10
   ty+=swim.vy*.065-swim.z*.23+swim.impact*20+sin(time*48)*swim.load*9
  }
  if(state==='wait')ty-=lure.turn*42
+ // A counter hauls the fish, the line and the rod tip together.
+ const [yx,yy]=fighting?yankAt():[0,0]
+ tx+=yx*.3;ty+=yy*.3
  if(state==='flight')ty+=sin(age*6)*98
  for(let pass=0;pass<2;pass++)for(let i=0;i<=190;i++){
   let k=i/190,b=2*k*(1-k)
   let u=(1-k)**2*gripX+b*(492-load*41)+k*k*tx,v=(1-k)**2*gripY+b*(167+rod*53)+k*k*ty
   if(!pass)box(u-2,v-2,7,7,'#071522');else box(u,v,3,3,i%30<4?cream:'#e08836')
  }
- let a=casting?tx+6:x,d=casting?ty+96:y
+ let a=casting?tx+6:x+yx,d=casting?ty+96:y
  if(state==='flight'){let k=age/.48;a=tx+(x-tx)*k;d=ty+(y-ty)*k-195*sin(k*PI)}
  if(state==='wait'){lureWater();d+=sin(age*6)*4-lure.turn*22}
  if(fighting){
@@ -135,8 +145,8 @@ function tackle(){
   c.globalAlpha=1
   for(let i=0;i<42;i++){
    let k=(time*1.8+i*.17)%1
-   let u=x+32-swim.vx*k*.38+Math.sin(i*72)*k*93+48*k
-   let v=y-swim.vy*k*.38+sin(i*42)*k*28-4*k
+   let u=a+32-swim.vx*k*.38+Math.sin(i*72)*k*93+48*k
+   let v=y+yy-swim.vy*k*.38+sin(i*42)*k*28-4*k
    c.globalAlpha=(1-k)*clamp(1-swim.z/45)
    box(u,v,8+9*k,3,ice)
    box(u,v-55*k*(1-k)*(1+i%4),3,4,cream)
@@ -146,9 +156,9 @@ function tackle(){
   // Below the surface the fish is a dim, wavering shape. Only a leap shows it in full.
   // A bowfin gulping air shows at the surface.
   const sub=state==='net'?.5:swim.gulp>0&&state==='fight'?.2:clamp(1-swim.z/18)*(giant?.55:1)
-  d=y-21-swim.z+sin(swim.tail*.5)*5+sub*10
+  d=y-21-swim.z+sin(swim.tail*.5)*5+sub*10+yy
   if(swim.z>15){
-   c.globalAlpha=.36;ring(x+56,y,55,'#001525',10);c.globalAlpha=1
+   c.globalAlpha=.36;ring(a+56,y+yy,55,'#001525',10);c.globalAlpha=1
   }
   // Diving catfish and Ghostgill on a run sink out of sight.
   const hidden=run&&(fish===5||boss===0)
@@ -190,8 +200,9 @@ function gauge(value,colors){
  for(let i=0;i<12;i++)box(u-12+i,862+i,24-i*2,2,cream)
  box(u-2,881,4,26,'#022435')
 }
+let fightHint=''
 function hud(){
- chumHud()
+ if(!phone)chumHud()
  if(state==='title')return
  giantHud()
  const min=102+Math.floor(time/12)
@@ -218,15 +229,13 @@ function hud(){
   if(rare()&&!guided)label('RARE  /  TIGHT WINDOW',y-38,20,red,Math.min(x,1490))
   gauge(age/biteWindow(),k=>k<.3?gold:ice)
  }else if(state==='fight'){
-  let hint=phase==='warn'?'RELEASE NOW':canCounter()?'MOVE '+(dir>0?'UP':'DOWN')+' TO COUNTER':phase==='run'&&!counter?'LET IT RUN':held?'REELING':'HOLD TO REEL'
-  if(canCounter()){
-   arrow()
-   label('MOVE THE MOUSE OR TAP THE ARROW KEY',843,22,cream)
-  }
-  if(phase==='warn')hint=styles[fish].warning+(held?'  /  RELEASE NOW':'  /  WAIT FOR ARROW')
-  if(fish===4&&phase==='run'&&!swim.reversed&&counter&&swim.elapsed>.33)hint='TURN COMING  /  RELEASE'
-  if(fish===4&&canCounter()&&swim.reversed)hint='TURN!  /  MOVE '+(dir>0?'UP':'DOWN')
-  if(fish===5&&phase==='run')hint=swim.hold>.8?'DROP THE ROD':held?'LIFT…':'PUMP  /  SHORT LIFTS'
+  // One line covers both the warning and the run, so there is time to read it.
+  const then=way=>way==='shake'?'SHAKE IT':'MOVE '+way.toUpperCase(),sign=signNow()
+  let hint=phase==='run'?counter?'HOLD TO REEL':asks()?'MISSED  /  LET IT RUN':'LET IT RUN':'HOLD TO REEL'
+  if(phase==='warn')hint=styles[fish].warning+'  /  LET GO'
+  if(sign)hint=(fish===4&&phase==='run'&&(swim.reversed||!sign[1])?'IT TURNS':styles[fish].warning)+'  /  LET GO, THEN '+then(sign[0])
+  if(sign&&sign[1]&&time-swing.wrong<.5)hint='WRONG WAY  /  '+then(sign[0])
+  if(fish===5&&phase==='run')hint=swim.hold>.8?'DROP THE ROD':'PUMP  /  SHORT LIFTS'
   if(swim.snag)hint='SNAGGED  /  LET GO'
   if(fish===CRAPPIE&&tension>.8)hint='PAPER MOUTH  /  EASE OFF'
   if(swim.still>0)hint='IT WENT STILL  /  STOP REELING'
@@ -236,18 +245,24 @@ function hud(){
    hint=swim.twist>.7?'LINE TWISTING  /  LET IT UNWIND':hint
    c.fillStyle='#0008';c.fillRect(640,58,300,10)
    c.fillStyle=swim.twist>.7?red:'#9fc4b0';c.fillRect(640,58,300*swim.twist,10)
-   label('TWIST',66,16,cream,604)
+   label('TWIST',66,16,cream,phone?575:604)
   }
   if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
   if((boss===8||fish===STURGEON)&&sky.thunder>0&&sky.thunder<.45)hint='THUNDER COMING  /  LET GO'
   if(swim.jolt>0)hint='THUNDER!  /  LET GO'
   if(tension>.91 && !canCounter())hint='RELEASE!'
   if(tension<.18 && phase==='rest')hint='REEL NOW!'
-  hint=giantHint(hint)
+  fightHint=giantHint(hint)
+  // Once a run is countered, the line says so at once and then stays put.
+  hint=steadyText(fightHint,counter&&phase==='run')
+  if(sign&&(sign[1]||yank.t>.4))moveSign(...sign)
+  hitSign()
   if(boss>=0)label(bossOf().name.toUpperCase(),140,24,red)
-  label(hint,791,32,tension>.91?red:gold)
-  if(!canCounter())label('TENSION',847,24)
-  if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,1220)}
+  // The fixed controls already say this one on a computer.
+  if(phone||hint!=='HOLD TO REEL')label(hint,791,32,tension>.91?red:gold)
+  if(!phone){cueStrip();label('TENSION',934,18)}
+  else if(!canCounter())label('TENSION',847,24)
+  if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,phone?1255:1220)}
   if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
  }else if(state==='eight'){
@@ -263,12 +278,13 @@ function hud(){
 let last=0,acc=0
 function frame(now){
  let elapsed=Math.min(.1,(now-last)/1000);last=now
- if(!panel.open){
+ if(!panel.open&&!upright){
   acc+=elapsed
   while(acc>=1/120){step(1/120);acc-=1/120}
   c.save();c.translate(sin(time*91)*shake,cos(time*72)*shake)
   lakeView();tackle();skyDraw();c.restore();hud()
  }
+ if(phone)padStep(elapsed)
  requestAnimationFrame(frame)
 }
 async function loadArt(image,path){

@@ -35,7 +35,7 @@ function startRun(){
  swim.elapsed=0
  swim.second=swim.third=false
  // Sunny Jim darts so fast that the counter window is halved.
- swim.window=boss===5?.34:.68
+ swim.window=boss===5?.48:.95
  swim.launch=true
  swim.reversed=false
  swim.variation=.9+rand()*.2
@@ -81,7 +81,7 @@ function advanceFish(dt){
     // A second, telegraphed turn requires a fresh counter. Old Ironjaw turns again.
     if(!s.reversed&&t>=.61||boss===3&&s.reversed&&!s.third&&t>=1.05){
      if(s.reversed)s.third=true
-     s.reversed=true;dir*=-1;counter=false;s.window=.46
+     s.reversed=true;dir*=-1;counter=false;s.window=.75;askTurn()
      s.kick=1;splash(14);tone(620,870,.15)
     }
     turn=t<.12?-.42:1

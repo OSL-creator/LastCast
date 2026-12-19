@@ -30,7 +30,8 @@ function floatStep(dt){
  floatNext()
  // Newer messages push older ones up, and all of them drift slowly upward.
  floats.forEach((f,i)=>{
-  const goal=(floats.length-1-i)*42+f.t*7
+  const lift=phone?floats.slice(i+1).reduce((sum,q)=>sum+phoneFloatHeight(q),0):(floats.length-1-i)*42
+  const goal=lift+f.t*7
   f.y+=(goal-f.y)*Math.min(1,dt*7)
  })
 }

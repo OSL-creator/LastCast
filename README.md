@@ -1,6 +1,6 @@
 # Last Cast
 
-A night fishing game for desktop browsers. Cast into a mountain lake, read the fish's movements, and bring it alongside the boat before your line breaks.
+A night fishing game for computers and phones. Cast into a mountain lake, read the fish's movements, and bring it alongside the boat before your line breaks.
 
 ![A hooked trout leaping in the rain](fight.png)
 
@@ -16,12 +16,24 @@ Your first guided catch slows down during counters and protects your line. Turn 
 | Lure | Scroll up for faster, down for slower, or press 1–3. Hold left-click to wind. Press J for species tips. |
 | Hook | Release when the wake closes in, then click again on HOOK. |
 | Reel | Hold left-click in the cream zone. Release on a warning or in red. Reel promptly in blue. |
-| Counter | When the arrow appears, move toward the indicated screen edge or tap ↑ or ↓. Resume reeling after the counter. |
+| Counter | Let go on the warning. A dim arrow shows the move that is coming: up, down, left, right or shake. When it turns gold, move the mouse that way or tap that arrow key. To shake, wag the mouse from side to side. Then reel again. |
 | Land | Click once in gold. A miss loses the fish and resets your streak, even with the guide on. |
 | Relight the lantern | L, or click the lantern |
 | Journal / tackle / mute / pause | J / T / M / Escape |
 
-Messages float up and fade. Each stays for at least three seconds, and weather, boss and secret messages stay for five. Up to three show at once. Instructions during a fight stay fixed above the tension gauge.
+Messages float up and fade. Each stays for at least three seconds, and weather, boss and secret messages stay for five. Up to three show at once. During a fight, three controls stay fixed above the tension gauge (HOLD TO REEL, LET GO and MOVE) and the one to use lights up.
+
+A counter is judged by how far your hand moves after the warning, not by where the mouse is. A move the wrong way does not count. Each one hauls the fish the way you moved. The guided catch only asks for up and down.
+
+## Play on a phone
+
+Open the same page on a phone and turn it sideways. Thumb controls appear on any touchscreen:
+
+- **Left thumb:** slide the rod up or down. Swipe it up, down, left or right, or shake it, to answer an arrow.
+- **Right thumb:** one button that changes between CAST, REEL, LET GO, HOOK and NET.
+- **Smaller buttons:** lure speed, FLICK for bass and pike, CHUM when you have some, and LIGHT when the lantern is out.
+
+On Android the game goes full screen when you press Play. On an iPhone, use Share, then Add to Home Screen, to play without browser bars. Saves stay on each device, and an iPhone may keep a separate save for the Home Screen copy. If a phone cannot keep up, the game draws the lake at lower detail.
 
 **Opera GX:** If the wheel misses a speed change after closing the shop, use 1, 2 or 3. The speed indicator shows the active setting while your lure is in the water.
 
@@ -121,10 +133,12 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `life.js` adds life on the lake: rising fish, wildlife and a few more secrets. Like `sky.js` it uses only the atmosphere random sequence.
 - `tactics.js` holds the gar's double strike, the bowfin's air gulps and chum.
 - `critters.js` animates the shore wildlife, moths and the angler's breath, and handles the lantern switch.
+- `counter.js` chooses the move each run asks for, judges it and keeps the control text readable.
+- `touch.js` runs phone mode: thumb controls, text size, full screen and lower detail on a slow phone.
 - `floats.js` shows the floating messages and keeps each one up long enough to read.
 - `giants.js` runs the boss fish: the shadow on the lake, the three fights, their health bars and art.
 - `anglers.js` draws the six shop anglers and recolours the reflection for each.
 - `icons.js` paints the tackle shop pictures.
 - `lake.png` and `boat.png` are AI-generated scenery plates made for Last Cast.
 
-For optional tests, install Node.js, Chrome, and the Playwright package (`npm install --no-save --no-package-lock playwright`). Run `node test.cjs`. The test serves a temporary loopback site under `/LastCast/` and uses an isolated browser context. Set `UPDATE_SCREENSHOTS=1` to refresh the four gameplay captures.
+For optional tests, install Node.js, Chrome, and the Playwright package (`npm install --no-save --no-package-lock playwright`). Run `node test.cjs`. The test serves a temporary loopback site under `/LastCast/` and uses an isolated browser context. Set `UPDATE_SCREENSHOTS=1` to refresh the four gameplay captures. Run `node test-touch.cjs` for the counters and phone mode: it catches all eight species and beats all three bosses by touch on an emulated phone. Name parts to run only those, such as `node test-touch.cjs mouse phone`.

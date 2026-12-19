@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Last Cast">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Last Cast · Night Fishing</title>
 <style>
 *{box-sizing:border-box}
@@ -32,6 +38,46 @@ h3{margin:1em 0 .2em;font-size:.9em;letter-spacing:.12em;color:#ffc472}
 .item{display:flex;align-items:center;gap:.8em}
 .item img{width:2.6em;height:2.6em;image-rendering:pixelated;border:1px solid #35505a;flex:none}
 dialog{overflow-y:auto}
+/* Phone mode (touch.js). Positions stay inside the notch and the home bar. */
+#pad,#turn{display:none}
+.phone{overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.phone body{position:fixed;inset:0;height:auto;font:bold 14px ui-monospace,Menlo,Consolas,monospace}
+.phone #pad{display:block}
+.phone #pad>*,.phone nav{position:fixed}
+.phone nav{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
+.phone nav button{width:44px;height:44px;padding:0;font-size:17px}
+.phone #sound{display:none}
+#pad button{touch-action:none;box-shadow:none;padding:0;background:#04202ec4;border:2px solid #9fb8b3a0}
+/* Clear of the screen edge, where Android reads a swipe as Back. */
+#pad-rod{--w:54px;left:max(26px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:var(--w);height:60dvh;border:2px solid #9fb8b3a0;border-radius:27px;background:#04202e8c;touch-action:none}
+#pad-rod b{position:absolute;left:0;right:0;text-align:center;font-size:15px;color:#9fd8d2;pointer-events:none}
+#pad-rod b:first-of-type{top:5px}#pad-rod b:last-of-type{bottom:5px}
+#pad-rod i{position:absolute;left:3px;right:3px;top:50%;height:44px;margin-top:-22px;border-radius:22px;background:#ffc161;border:2px solid #ffebad;pointer-events:none;color:#15232a;font:bold 17px/38px sans-serif;text-align:center;letter-spacing:-.1em}
+#pad-rod[data-want=up]{background:linear-gradient(#ffc161 0,#ffc16130 45%,#04202e8c 60%);border-color:#ffebad}
+#pad-rod[data-want=down]{background:linear-gradient(0deg,#ffc161 0,#ffc16130 45%,#04202e8c 60%);border-color:#ffebad}
+#pad-rod[data-want=left],#pad-rod[data-want=right],#pad-rod[data-want=shake]{background:#ffc16170;border-color:#ffebad}
+#pad-rod[data-want=shake] i{animation:wag .12s infinite alternate}
+@keyframes wag{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+#pad-act{--a:clamp(88px,29dvh,124px);right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:var(--a);height:var(--a);border-radius:50%;font-size:17px;letter-spacing:.04em}
+#pad #pad-act[data-look=go],#pad #pad-act[data-look=now]{background:#ffc161;color:#15232a;border-color:#ffebad}
+#pad #pad-act[data-look=stop]{background:#a5341fe0;border-color:#ff9a7c}
+#pad #pad-act[data-look=off]{opacity:.5}
+#pad #pad-act:active{border-color:#fff}
+#pad-more{--b:clamp(48px,15dvh,60px);left:calc(max(26px,env(safe-area-inset-left)) + 62px);bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template:repeat(2,var(--b))/repeat(2,var(--b));gap:8px;pointer-events:none}
+#pad-more button{pointer-events:auto;border-radius:12px;font-size:12px;line-height:1.25}
+#pad-more small{margin:0;font-size:10px}
+#pad-flick{grid-area:1/1}#pad-pace{grid-area:2/1}#pad-light{grid-area:1/2}#pad-chum{grid-area:2/2}
+#pad #pad-light{border-color:#ffc161;color:#ffc161}
+#pad-light[data-look=now],#pad-act[data-look=now]{animation:beat .42s infinite alternate}
+@keyframes beat{to{box-shadow:0 0 0 9px #ffc16155}}
+.phone #turn{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:1em;padding:2em;text-align:center;background:#020f19}
+.phone #turn svg{width:72px;height:72px;stroke-width:1.3;color:#ffc161}
+.phone #turn p{margin:0;max-width:22em}
+.phone #title{padding-top:0}
+.phone #title p{margin:.5em 0 1em}
+.phone #title button,.phone dialog button{min-height:44px}
+.phone dialog{touch-action:pan-y;overscroll-behavior:contain;width:min(94vw,40em);max-height:calc(100dvh - 14px);padding:14px 18px 0}
+.phone footer{position:sticky;bottom:0;margin:10px -18px 0;padding:9px 18px;flex-wrap:wrap;background:#061c29;border-top:1px solid #35505a}
 </style>
 <main>
 <canvas width="1672" height="941" aria-label="Last Cast fishing lake. Hold to cast, release at the glowing ring."></canvas>
@@ -43,6 +89,17 @@ dialog{overflow-y:auto}
 <button id="pause" title="Pause and controls (Escape)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg></button>
 </nav>
 </main>
+<section id="pad" hidden>
+<div id="pad-rod" role="slider" aria-label="Rod height" aria-orientation="vertical"><b>▲</b><i></i><b>▼</b></div>
+<div id="pad-more">
+<button id="pad-flick" hidden>FLICK</button>
+<button id="pad-pace" hidden><small>SPEED</small><span></span></button>
+<button id="pad-light" hidden>LIGHT</button>
+<button id="pad-chum" hidden>CHUM<small></small></button>
+</div>
+<button id="pad-act">CAST</button>
+</section>
+<section id="turn" hidden><svg viewBox="0 0 24 24"><path d="M3 8h18v10H3zM6 8v10M8 4q4-3 8 0M16 1v3h-3"/></svg><h2>Turn your phone sideways</h2><p>If the picture doesn’t turn, switch off rotation lock.</p><button id="turn-fill">Full screen</button></section>
 <dialog></dialog>
 <script>
 let loadFailed=false
@@ -54,20 +111,22 @@ function loadError(){
  play.onclick=()=>location.reload()
 }
 </script>
-<script src="swim.js?v=110"></script>
-<script src="game.js?v=110"></script>
-<script src="floats.js?v=110"></script>
-<script src="lure.js?v=110"></script>
-<script src="motion.js?v=110"></script>
-<script src="paint.js?v=110"></script>
-<script src="sky.js?v=110"></script>
-<script src="life.js?v=110"></script>
-<script src="tactics.js?v=110"></script>
-<script src="critters.js?v=110"></script>
-<script src="giants.js?v=110"></script>
-<script src="anglers.js?v=110"></script>
-<script src="icons.js?v=110"></script>
+<script src="swim.js?v=120"></script>
+<script src="game.js?v=120"></script>
+<script src="counter.js?v=120"></script>
+<script src="floats.js?v=120"></script>
+<script src="lure.js?v=120"></script>
+<script src="motion.js?v=120"></script>
+<script src="paint.js?v=120"></script>
+<script src="sky.js?v=120"></script>
+<script src="life.js?v=120"></script>
+<script src="tactics.js?v=120"></script>
+<script src="critters.js?v=120"></script>
+<script src="giants.js?v=120"></script>
+<script src="anglers.js?v=120"></script>
+<script src="icons.js?v=120"></script>
+<script src="touch.js?v=120"></script>
 <script>
-if(typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function')loadError()
+if(typeof counterHit!=='function'||typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function'||typeof padStep!=='function')loadError()
 </script>
 </html>

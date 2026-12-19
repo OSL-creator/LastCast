@@ -165,7 +165,7 @@ function giantWon(extras){
 function giantJournal(){
  return '<h3>Bosses</h3>'+giantOrder.map(f=>{
   const r=data.records[species[f][0]]
-  return '<div class="row"><div>'+(r?species[f][0]+' ★':'Unknown shadow')+'<small>'+(r?giantInfo[f].note:'Cast at the huge shadow when it crosses the lake.')+'</small></div><small>'+(r?r.kg+' kg · ×'+r.n:'Unbeaten')+'</small></div>'
+  return '<div class="row"><div class="item">'+picture(f,!!r)+'<div>'+(r?species[f][0]+' ★':'Unknown shadow')+'<small>'+(r?giantInfo[f].note:'Cast at the huge shadow when it crosses the lake.')+'</small></div></div><small>'+(r?r.kg+' kg · ×'+r.n:'Unbeaten')+'</small></div>'
  }).join('')
 }
 

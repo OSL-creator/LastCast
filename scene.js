@@ -19,9 +19,16 @@ function sceneNext(){
  if(++scene.i>=scene.shots.length){sceneEnd();return}
  scene.t=0;sceneSound()
 }
+// The corner of the picture skips the whole scene; anywhere else goes on.
+function sceneTap(e){
+ const r=canvas.getBoundingClientRect(),q=phone?spot(e):{x:e.clientX,y:e.clientY},a=phone?area(canvas):r
+ const u=(q.x-a.left)*W/a.width,v=(q.y-a.top)*H/a.height
+ if(u>W-330&&v<130)sceneEnd();else sceneNext()
+}
 function sceneEnd(){
  const then=scene&&scene.then;scene=null
- document.documentElement.classList.remove('scene')
+ // The menu stays away for a moment, or the tap that ended the scene would press it.
+ setTimeout(()=>{if(!scene)document.documentElement.classList.remove('scene')},450)
  reset();if(then)then()
 }
 const typing=s=>.5+s.text.length*.03
@@ -45,7 +52,8 @@ function sceneDraw(){
  const wide=Math.max(...rows.map(r=>c.measureText(r).width)),x0=W/2-wide/2,y0=H-bar/2-(rows.length-1)*size*.66+size*.3
  rows.forEach((r,i)=>{c.fillStyle=s.who?'#9fe0d8':'#f3e6c8';c.fillText(r.slice(0,Math.max(0,left)),x0,y0+i*size*1.32);left-=r.length})
  c.textAlign='right';c.font='bold '+(phone?Math.max(24,11/view.k):21)+'px Consolas,Menlo,monospace';c.fillStyle='#6f9097'
- if(scene.t>typing(s))c.fillText(phone?'TAP ▸':'CLICK ▸    ESC SKIPS',W-40,48)
+ c.fillText('SKIP ▸▸',W-40,50)
+ if(scene.t>typing(s)){c.textAlign='left';c.fillText(phone?'TAP ▸':'CLICK ▸',40,50)}
  c.restore()
 }
 // Camera: centre and zoom move from one framing to another.

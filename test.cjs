@@ -19,7 +19,7 @@ await p.addInitScript(()=>{let seed=53;Math.random=()=>((seed=Math.imul(seed,166
 await p.goto('http://127.0.0.1:'+server.address().port+'/LastCast/')
 await p.waitForFunction(()=>time>.15)
 // Hold the weather and the lantern steady so scripted casts never meet the moon by chance.
-const calmSky=()=>p.evaluate(()=>{data.req.forEach(r=>{r.n=r.need=1});data.xp=1e6;sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;shadow.fish=-1;shadow.next=1e9})
+const calmSky=()=>p.evaluate(()=>{data.req.forEach(r=>{r.n=r.need=1});data.xp=1e6;data.deeds=Object.keys(deeds);smelt.next=1e9;sky.next=sky.nextOut=1e9;sky.target=sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;shadow.fish=-1;shadow.next=1e9})
 // The story moves the clock and the weather, so it has its own test (test-story.cjs).
 await p.evaluate(()=>{data.story.off=true})
 await calmSky()

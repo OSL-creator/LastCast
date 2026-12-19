@@ -170,6 +170,7 @@ function press(){
  if(scene){sceneNext();return}
  if(panel.open||cardDue)return
  audio()
+ if(state==='dip'){smeltDip();return}
  if(state==='ready'){enter('charge');power=0;tone(260,560,.35)}
  else if(state==='wait'){if(tapReel()&&held){stopWinding();held=false}else held=true}
  else if(state==='tap')lose('SPOOKED','WAIT FOR THE SECOND PULL')
@@ -439,7 +440,7 @@ function land(){
  species.forEach((s,i)=>{if(!before[i]&&unlocked(i))news+='<p><b>New fish in the lake: '+s[0]+'.</b> '+unlockNews[i]+'</p>'})
  if(master()&&!data.master){data.master=true;save();news+='<p><b>★ MASTER ANGLER.</b> Every trophy in the lake is yours.</p>';titleStar()}
  const title=(boss>=0||isGiant(fish)?'★ ':'')+fishName()+' · '+weight+' kg'
- modal(title,'<small>'+(weight>r.kg?'PERSONAL BEST  /  ':'')+'GRADE '+grade(score)+'  /  +'+coins+' coins</small>'+(extras.length?'<small>'+extras.join('<br>')+'</small>':'')+'<p>'+(accurate?'Perfect cast':'Standard cast')+' · '+(perfect?'Perfect hook':'Good hook')+'<br>'+counters+(fish===5?' pumps':' counters')+' · '+fightTime.toFixed(1)+' seconds</p>'+news+'Streak × '+data.streak+' &nbsp; Best × '+data.best,[['Cast again',closePanel],['Tackle shop',shop]])
+ modal(title,picture(fish)+'<small>'+(weight>r.kg?'PERSONAL BEST  /  ':'')+'GRADE '+grade(score)+'  /  +'+coins+' coins</small>'+(extras.length?'<small>'+extras.join('<br>')+'</small>':'')+'<p>'+(accurate?'Perfect cast':'Standard cast')+' · '+(perfect?'Perfect hook':'Good hook')+'<br>'+counters+(fish===5?' pumps':' counters')+' · '+fightTime.toFixed(1)+' seconds</p>'+news+'Streak × '+data.streak+' &nbsp; Best × '+data.best,[['Cast again',closePanel],['Tackle shop',shop]])
 }
 function stars(name){
  const t=data.trophies[name]||[0,0,0]
@@ -448,11 +449,11 @@ function stars(name){
 function book(){
  const rows=species.slice(0,REGULAR).map(([name],i)=>{
   const r=data.records[name]
-  if(!unlocked(i))return '<div class="row"><div>???<small>Locked · '+unlockRules[i].text+'</small></div><small>'+unlockRules[i].progress()+'</small></div>'
-  return '<div class="row"><div>'+name+' <span title="'+trophyNames.join(', ')+'">'+stars(name)+'</span><small>'+methods[i]+'</small></div><small>'+(r?r.kg+' kg · '+r.grade+' · ×'+r.n:'Uncaught')+'</small></div>'
+  if(!unlocked(i))return '<div class="row"><div class="item">'+picture(i,false)+'<div>???<small>Locked · '+unlockRules[i].text+'</small></div></div><small>'+unlockRules[i].progress()+'</small></div>'
+  return '<div class="row"><div class="item">'+picture(i,!!r)+'<div>'+name+' <span title="'+trophyNames.join(', ')+'">'+stars(name)+'</span><small>'+methods[i]+'</small></div></div><small>'+(r?r.kg+' kg · '+r.grade+' · ×'+r.n:'Uncaught')+'</small></div>'
  })
  const lr=data.records[species[LANTERN][0]]
- if(lr)rows.push('<div class="row"><div>Lantern fish ✦<small>It only rises to moonlight.</small></div><small>?? kg · ×'+lr.n+'</small></div>')
+ if(lr)rows.push('<div class="row"><div class="item">'+picture(LANTERN)+'<div>Lantern fish ✦<small>It only rises to moonlight.</small></div></div><small>?? kg · ×'+lr.n+'</small></div>')
  // Hidden fish appear in the journal once caught.
  ;[[STURGEON,'⚡','Comes up from the deep in severe storms. Feels every thunderclap.'],
   [CRAPPIE,'☾','Bites while the left cabin is dark, around 2:30. Paper mouth: stay out of the red.'],
@@ -464,7 +465,7 @@ function book(){
   [SMALLMOUTH,'◎','Holds tight to the far rocks. Let go while it leaps: bow to the jump.'],
   [PERCH,'◎','Travels in schools. Cast back to the same water quickly for more. Best school: '+(data.school||1)+'.'],...waterJournal()].forEach(([i,mark,text])=>{
   const r=data.records[species[i][0]]
-  if(r)rows.push('<div class="row"><div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
+  if(r)rows.push('<div class="row"><div class="item">'+picture(i)+'<div>'+species[i][0]+' '+mark+'<small>'+text+'</small></div></div><small>'+r.kg+' kg · ×'+r.n+'</small></div>')
  })
  const legends=bosses.filter(b=>unlocked(b.fish)).map(b=>{
   const kg=data.bosses[b.name]
@@ -472,7 +473,7 @@ function book(){
  }).join('')
  const odd=data.odd.length?'<h3>Oddities</h3>'+oddities.filter(o=>data.odd.includes(o[0])).map(o=>'<div class="row"><div>'+o[0]+'<small>'+o[1]+'</small></div></div>').join(''):''
  modal('Catch journal',rows.join('')+giantJournal()+'<h3>Legends</h3>'+(legends||'<p>Catch more of the lake to hear the stories.</p>')+odd+notesJournal()+nightLog()+storyJournal()+
-  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out. Some swear something pale rises at 4:44 for anglers who sit in the dark.</i></p>',[['Back',closePanel]])
+  '<p>Trophies · '+trophyCount()+'/'+REGULAR*3+' &nbsp; Best streak · '+data.best+'<br>A gold cast attracts fish faster. Wheel up speeds up the reel. Cast to rising fish for a quicker bite.<br><i>The old-timers say something answers the moon on clear nights, and that the fish change when the cabin lights go out. Some swear something pale rises at 4:44 for anglers who sit in the dark.</i></p>',[['Deeds · '+(data.deeds||[]).length+'/'+Object.keys(deeds).length,deedBoard],['Back',closePanel]])
 }
 function shop(){
  const gear=['Braided line','Swift reel','Wide hook'].map((name,i)=>{
@@ -544,7 +545,7 @@ canvas.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return
  // The first input after the angler dozes off only wakes him.
  if(noteInput())return
- if(scene){sceneNext();return}
+ if(scene){sceneTap(e);return}
  move(e)
  // Clicks on the boat between casts go to the lantern and the angler, not the rod.
  const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)*W/r.width,v=(e.clientY-r.top)*H/r.height

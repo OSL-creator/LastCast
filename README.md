@@ -39,7 +39,7 @@ On Android the game goes full screen when you press Play. On an iPhone, use Shar
 
 ## The story
 
-A voice on the radio asks for your help, and eight nights follow from the first cast to the last morning. Four more nights make up part two, with somebody new on the lake. One goal at a time sits at the top of the screen, with a line on how to do it. Each step brings in a fish, a trick or a boss, and the lake helps: the fish you need bites more often, and the clock moves on to the right hour. Cutscenes open and close each night. Click or press Space for the next picture, or Escape to skip the scene.
+A voice on the radio asks for your help, and eight nights follow from the first cast to the last morning. Four more nights make up part two, with somebody new on the lake. One goal at a time sits at the top of the screen, with a line on how to do it. Each step brings in a fish, a trick or a boss, and the lake helps: the fish you need bites more often, and the clock moves on to the right hour. Cutscenes open and close each night. Click or press Space for the next picture, or Escape (or **SKIP** in the corner) to leave the scene.
 
 You can fish for anything between steps. Losing a fish or missing an hour never ends the story. Press N and pick **Just fish** to set it aside and **Follow the story** to come back. While the story runs, the boss shadows wait for their chapter.
 
@@ -54,6 +54,14 @@ Press N and choose **Row** to move the boat. Open water is always there. The ree
 | Drop-off | Lake trout | Steady or fast lure. A gold band drifts up and down beside the line: keep the rod level with it. |
 
 The radio says something now and then about how the night is going. Turn that off under **Radio company** in Settings.
+
+## Smelt
+
+On quiet nights a shoal of tiny silver fish sometimes gathers in the lantern light, beside the boat. Click or tap it, then press each time the shoal crosses the net. A run lasts thirteen seconds and every fish is worth three coins. A miss scatters them.
+
+## Deeds
+
+The journal holds a board of 32 long-term deeds, from a first fish to every creature in the lake. Each pays once. A few stay hidden until you find them. A save from an earlier version is paid for what it has already done.
 
 ## Nights
 
@@ -168,6 +176,7 @@ The game uses relative paths. Saves use browser local storage under `lastcast.v1
 - `nights.js` runs the nights: moods, requests, ranks, charms and the dawn card.
 - `story.js` holds the eight chapters, the radio and the goal line. `scene.js` draws the cutscenes.
 - `waters.js` holds the places to row to and their creatures. `talk.js` is the company on the radio.
+- `smelt.js` is the dip-net run. `deeds.js` holds the deeds and the fish pictures.
 - `comfort.js` holds the settings and save codes.
 - `anglers.js` draws the six shop anglers and recolours the reflection for each.
 - `icons.js` paints the tackle shop pictures.

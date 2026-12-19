@@ -69,6 +69,7 @@ function lifeClick(u,v){
    return true
   }
  }
+ if(smeltClick(u,v))return true
  const g=ghostState()
  if(g&&g.a>.3&&Math.abs(u-g.x)<70&&Math.abs(v-g.y)<35){
   ghost.gone=true;egg('ghost');hiss(500,.05,1.2);tone(196,150,1.4,.03)

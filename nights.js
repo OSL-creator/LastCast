@@ -138,14 +138,14 @@ function nextNight(){
 function startClock(t){
  time=t;dawnShown=dawnSeen=false
  trail=[];swing.wrong=-9;netClicks=[];anglerClicks=[];school=null;chumCloud=null;floats=[];floatQueue=[]
- cabinsOff=[false,false];ghost.gone=ghost.rang=false
+ cabinsOff=[false,false];ghost.gone=ghost.rang=false;smelt.here=0;smelt.next=Math.max(smelt.next,150)
  Object.assign(sky,{night:Math.min(t,1500),warned:false,severe:false,surge:0,surgeGoal:0,target:.35,next:35,nextOut:170,out:0,lamp:1,blackout:0,thunder:0})
  if(shadow.fish<0&&t===0)shadow.next=Math.max(shadow.next,200)
 }
 let clockSave=0
 function heavier(w){return +(wishWeight(w)*moodGain('heavy')).toFixed(2)}
 function nightStep(dt){
- storyStep(dt);talkStep(dt)
+ storyStep(dt);talkStep(dt);smeltStep(dt);deedStep(dt)
  if((clockSave+=dt)>10){clockSave=0;saveClock()}
  // Full daylight: the summary opens by itself between casts, once.
  if(!dawnShown&&time>DAWN_TIME+200&&state==='ready'&&age>2&&!floats.length&&!panel.open&&!radio&&!radioQueue.length&&!beat()){dawnShown=true;endNight()}

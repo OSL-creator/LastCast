@@ -123,6 +123,7 @@ function phoneFloatHeight(f){// Measured where the message is now: it may need t
 function actState(){
  switch(state){
  case 'ready':return ['CAST','go']
+ case 'dip':return ['DIP',smeltNear()<95?'now':'']
  case 'charge':return ['LET GO',Math.abs(820+730*power-spotX)<76?'go':'']
  case 'wait':return lure.following?(held?['LET GO','stop']:['READY','off']):['REEL','']
  case 'tap':return ['WAIT','stop']
@@ -186,7 +187,8 @@ act.onpointerdown=e=>{
 }
 function lakeTap(e){
  if(noteInput()||panel.open||cardDue)return
- if(scene){sceneNext();return}
+ if(scene){sceneTap(e);return}
+ if(state==='dip'){press();return}
  const r=area(canvas),q=spot(e),u=(q.x-r.left)*W/r.width,v=(q.y-r.top)*H/r.height
  if(boatClick(u,v))return
  // A bite can be hooked anywhere on the lake. Nothing else reels or nets by accident.

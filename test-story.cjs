@@ -110,10 +110,41 @@ async function places(){
  await p.evaluate(()=>{reset();tonight()});await shot(p,'place-card')
  assert.deepEqual(p.errors,[]);console.log('PASS places: rowing, tench, turtle, lake trout, radio company')
 }
+// The smelt run, the deeds board, fish pictures and the skip corner.
+async function extras(device,tag){
+ const p=await open(device),tap=(u,v)=>p.evaluate(([u,v])=>{const r=canvas.getBoundingClientRect();return [r.left+u*r.width/W,r.top+v*r.height/H]},[u,v]).then(([a,b])=>device?p.touchscreen.tap(a,b):p.mouse.click(a,b))
+ device?await p.tap('#play'):await p.click('#play')
+ await p.waitForFunction(()=>!!scene);await p.waitForTimeout(150);await tap(1560,50);assert.equal(await p.evaluate(()=>!!scene),false,'skip corner')
+ const r=await p.evaluate(()=>{
+  const out=[],ok=(v,s)=>v||out.push(s);data.story.off=true;guided=false;sky.next=sky.nextOut=1e9;shadow.next=1e9;data.deeds=Object.keys(deeds)
+  ok(run(()=>smelt.here>0,200),'smelt never come');run(()=>smelt.here<42,10);floats=[];floatQueue=[];return out})
+ assert.deepEqual(r,[]);await p.waitForTimeout(60);await shot(p,tag+'-smelt-here')
+ const at=await p.evaluate(()=>shoalAt());await tap(...at);assert.equal(await p.evaluate(()=>state),'dip','click starts the run')
+ await p.waitForTimeout(700);await shot(p,tag+'-smelt-dip')
+ const n=await p.evaluate(()=>{const good=()=>{while(state==='dip'){if(smelt.wait<=0&&smeltNear()<38)press();step(1/120)}return smelt.n},c0=data.coins,a=good(),paid=data.coins-c0===a*3&&data.smeltBest===a;closePanel()
+  // Hammering the button is worse than watching.
+  smelt.here=40;const q=shoalAt();smeltClick(...q);while(state==='dip'){press();step(1/120)}const b=smelt.n;closePanel();return [a,b,paid,state]})
+ assert(n[0]>=25&&n[0]<=110&&n[1]<n[0]*.75&&n[2]&&n[3]==='ready','smelt '+n)
+ const d=await p.evaluate(()=>{
+  const out=[],ok=(v,s)=>v||out.push(s)
+  // A save from before the board is paid once, then deeds arrive one by one.
+  delete data.deeds;data.log.fish=60;data.records.Bluegill={n:60,kg:1,score:60,grade:'B'};data.smeltBest=0;data.smelt=0;data.eggs=[];floats=[];floatQueue=[];deedWait=0
+  let c0=data.coins;reset();run(()=>data.deeds,5);ok(data.deeds&&data.deeds.join()==='first,fifty'&&data.coins===c0+120,'old save '+data.deeds+' '+(data.coins-c0))
+  data.best=30;c0=data.coins;floats=[];floatQueue=[];run(()=>data.deeds.length===4,40);ok(data.deeds.includes('streak25')&&data.coins===c0+400,'one by one '+data.deeds)
+  c0=data.coins;run(()=>false,20);ok(data.coins===c0,'paid twice')
+  for(const id of Object.keys(deeds))ok(typeof deeds[id][3]()!=='undefined'&&deeds[id][2]>0,'deed '+id)
+  for(let i=0;i<species.length;i++){const a=fishPicture(i),b=fishPicture(i,false);ok(a.length>1500&&a!==b,'picture '+i)}
+  ok(new Set(species.map((_,i)=>fishPicture(i))).size===species.length,'pictures differ')
+  for(let i=0;i<species.length;i++)data.records[species[i][0]]={n:1,kg:1,score:60,grade:'B'}
+  delete data.records.Muskellunge;delete data.records['Grandmother Coil'];floats=[];book();ok(panel.querySelectorAll('img.fish').length===species.length,'journal pictures '+panel.querySelectorAll('img.fish').length);return out})
+ assert.deepEqual(d,[]);await shot(p,tag+'-journal');await p.evaluate(()=>{closePanel();deedBoard()});await shot(p,tag+'-deeds')
+ await p.evaluate(()=>{closePanel();fish=LAKER;boss=-1;weight=12;newFish();fightTime=9;counters=2;mistakes=0;enter('net');land()});await p.waitForTimeout(60);await shot(p,tag+'-catch')
+ assert.deepEqual(p.errors,[]);console.log('PASS extras '+tag+': smelt run '+n.slice(0,2)+', deeds, pictures, skip corner')
+}
 async function nights(){
  const p=await open();await p.click('#play')
  const r=await p.evaluate(()=>{
-  const bad=[],ok=(v,s)=>v||bad.push(s);data.story.off=true;guided=false;sky.next=1e9;life.off=true
+  const bad=[],ok=(v,s)=>v||bad.push(s);data.story.off=true;data.deeds=Object.keys(deeds);smelt.next=1e9;guided=false;sky.next=1e9;life.off=true
   // Every kind of request can be drawn, read and finished.
   for(const t of Object.keys(requestKinds)){
    const k=requestKinds[t];data.req=[{t,n:0,need:k.need[1],fish:1,kg:1,seen:[]},{t:'total',n:0,need:99},{t:'total',n:0,need:99}]
@@ -152,7 +183,7 @@ async function comfort(){
  assert.deepEqual(p.errors,[]);console.log('PASS comfort: volume, press to reel, calm picture, save codes')
 }
 const PHONE={viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true}
-const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,places,nights,comfort}
+const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,places,extras:()=>extras(undefined,'desk'),extrasPhone:()=>extras(PHONE,'phone'),nights,comfort}
 ;(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/';browser=await chromium.launch({channel:'chrome',headless:true})
  const pick=process.argv.slice(2);await Promise.all((pick.length?pick:Object.keys(parts)).map(async n=>{try{await parts[n]()}catch(e){process.exitCode=1;console.log('FAIL '+n+': '+String(e.message).slice(0,900)+' '+(String(e.stack).match(/test-story\.cjs:\d+/g)||[]).join(' '))}}))
  await browser.close();server.close()})()

@@ -198,6 +198,28 @@ async function lost(){
  assert.deepEqual(r.slice(0,2),['4:44','4:44']);assert(Math.abs(r[2]-60)<2,'left '+r[2])
  assert.deepEqual(p.errors,[]);console.log('PASS lost: every goal can run out, retry keeps progress, the watch holds 4:44')
 }
+// The title: New game on a fresh device, Continue afterwards, and a new game over a save.
+async function saves(device,tag){
+ const p=await open(device),title=()=>p.evaluate(()=>[document.querySelector('#play').textContent,document.querySelector('#fresh').hidden]),go=s=>device?p.tap(s):p.click(s)
+ assert.deepEqual(await title(),['New game',true],tag+' fresh title')
+ await go('#play');await p.evaluate(()=>{skip();guided=false;data.story.off=true;data.volume=.75;data.speed=2;fish=1;boss=-1;weight=2;fightTime=9;counters=2;mistakes=0;enter('net');land();closePanel();saveClock()})
+ await p.reload();await p.waitForFunction(()=>typeof time!=='undefined'&&time>.1)
+ const [text,hidden]=await title();assert.match(text,/^ContinueNight 1 · \d+ coins · 1 fish$/,tag);assert.equal(hidden,false)
+ await shot(p,tag+'-title')
+ await go('#fresh');assert.match(await p.evaluate(()=>panel.querySelector('h2').textContent),/new game/)
+ await p.evaluate(()=>[...panel.querySelectorAll('footer button')].find(b=>b.textContent==='Back').click());assert.equal(await p.evaluate(()=>panel.open),false,'back')
+ assert.equal(await p.evaluate(()=>totalCatches()),1,'nothing lost by backing out')
+ await go('#fresh');await p.evaluate(()=>[...panel.querySelectorAll('footer button')].find(b=>b.textContent==='Save code first').click())
+ assert.equal(await p.evaluate(()=>panel.querySelector('#code').value.length>40),true,'code shown')
+ await p.evaluate(()=>[...panel.querySelectorAll('footer button')].pop().click());assert.match(await p.evaluate(()=>panel.querySelector('h2').textContent),/new game/,'back to the question')
+ await shot(p,tag+'-ask')
+ await Promise.all([p.waitForNavigation(),p.evaluate(()=>[...panel.querySelectorAll('footer button')].find(b=>b.textContent==='Start new game').click())])
+ await p.waitForFunction(()=>typeof time!=='undefined'&&time>.1)
+ assert.deepEqual(await title(),['New game',true],tag+' after new game')
+ assert.deepEqual(await p.evaluate(()=>[totalCatches(),data.coins,data.night,data.story.ch,data.volume,data.speed,speed]),[0,0,1,0,.75,2,2],tag+' fresh save, settings kept')
+ await go('#play');assert.equal(await p.evaluate(()=>!!scene),true,'the story opens again')
+ assert.deepEqual(p.errors,[]);console.log('PASS saves '+tag+': new game, continue, new game over a save keeps settings')
+}
 async function comfort(){
  const p=await open();await p.evaluate(()=>{data.story.off=true});await p.click('#play')
  await p.evaluate(()=>{sky.next=sky.nextOut=1e9;life.off=true;settings()});await shot(p,'settings')
@@ -212,7 +234,7 @@ async function comfort(){
  assert.deepEqual(p.errors,[]);console.log('PASS comfort: volume, press to reel, calm picture, save codes')
 }
 const PHONE={viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true}
-const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,lost,places,extras:()=>extras(undefined,'desk'),extrasPhone:()=>extras(PHONE,'phone'),nights,comfort}
+const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,lost,saves:()=>saves(undefined,'desk'),savesPhone:()=>saves(PHONE,'phone'),places,extras:()=>extras(undefined,'desk'),extrasPhone:()=>extras(PHONE,'phone'),nights,comfort}
 ;(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/';browser=await chromium.launch({channel:'chrome',headless:true})
  const pick=process.argv.slice(2);await Promise.all((pick.length?pick:Object.keys(parts)).map(async n=>{try{await parts[n]()}catch(e){process.exitCode=1;console.log('FAIL '+n+': '+String(e.message).slice(0,900)+' '+(String(e.stack).match(/test-story\.cjs:\d+/g)||[]).join(' '))}}))
  await browser.close();server.close()})()

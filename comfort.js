@@ -34,6 +34,25 @@ function settings(){
 // A save as one line of text.
 const CODE='LC1.'
 function saveCode(){return CODE+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data))))}
+// The title: Continue the save on this device, or start a new game over it.
+function hasProgress(){return totalCatches()>0||data.night>1||data.story.ch>0||data.story.b>0||!!(data.log&&data.log.fish>0)}
+const fishCount=()=>data.log?data.log.fish:totalCatches()
+function titleButtons(){
+ const play=document.querySelector('#play'),fresh=document.querySelector('#fresh'),go=hasProgress()
+ play.innerHTML=go?'Continue<small>Night '+data.night+' · '+data.coins+' coins · '+fishCount()+' fish</small>':'New game'
+ fresh.hidden=!go
+}
+// Settings stay with the device; everything else starts again.
+const keepers=['mute','volume','tapReel','calm','noBuzz','hush','speed','trained']
+function newGame(){
+ const fresh={coins:0,streak:0,best:0,records:{},gear:[0,0,0],mute:false}
+ for(const k of keepers)if(data[k]!==undefined)fresh[k]=data[k]
+ data=fresh;save();location.reload()
+}
+function askNewGame(){
+ modal('Start a new game?','<p>This replaces the save on this device: night '+data.night+', '+data.coins+' coins, '+fishCount()+' fish.</p><p>Your settings stay. To keep this save, copy its save code first. It can be loaded again from Settings.</p>',
+  [['Save code first',()=>{backup();const back=panel.querySelector('footer button:last-child');back.onclick=askNewGame}],['Start new game',newGame],['Back',closePanel]])
+}
 function readCode(text){
  try{
   const s=text.replace(/\s/g,'')

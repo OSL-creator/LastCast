@@ -309,7 +309,7 @@ async function loadArt(image,path){
 addEventListener('DOMContentLoaded',()=>Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
  if(loadFailed)return
  document.querySelector('#play').disabled=false
- document.querySelector('#play').textContent='Play'
+ titleButtons()
  requestAnimationFrame(frame)
 }).catch(loadError))
 // Water over a submerged fish: a cool depth tint and drifting surface glints.

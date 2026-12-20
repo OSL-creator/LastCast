@@ -533,6 +533,7 @@ function pause(){
 }
 document.querySelector('#help').onclick=()=>modal('How to play',guideText(),[['Back',closePanel]])
 document.querySelector('#settings').onclick=()=>settings()
+document.querySelector('#fresh').onclick=()=>askNewGame()
 document.querySelector('#play').onclick=()=>{
  audio();chord(294,440,587)
  document.querySelector('#title').hidden=true

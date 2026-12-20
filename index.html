@@ -38,6 +38,7 @@ h1{font:900 min(8vw,14vh) Georgia,serif;letter-spacing:.035em;margin:0;text-shad
 #title button{width:min(22vw,39vh);min-width:134px;margin:.25em;letter-spacing:.1em;text-transform:uppercase}
 #play{background:#ffc161;color:#15232a;border-color:#ffebad}
 #play:hover{background:#ffe2a2}
+#play small{display:block;margin:.35em 0 0;font-size:.62em;letter-spacing:.04em;text-transform:none;color:#3a4a50}
 b{color:#ffc472}
 h3{margin:1em 0 .2em;font-size:.9em;letter-spacing:.12em;color:#ffc472}
 .item{display:flex;align-items:center;gap:.8em}
@@ -91,7 +92,7 @@ dialog{overflow-y:auto}
 </style>
 <main>
 <canvas width="1672" height="941" aria-label="Last Cast fishing lake. Hold to cast, release at the glowing ring."></canvas>
-<section id="title"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play" disabled>Loading…</button><button id="help">How to play</button><button id="settings">Settings</button></section>
+<section id="title"><h1>LAST CAST</h1><p>ONE MORE BEFORE DAWN</p><button id="play" disabled>Loading…</button><button id="fresh" hidden>New game</button><button id="help">How to play</button><button id="settings">Settings</button></section>
 <nav hidden>
 <button id="pace" title="Reel speed: click, wheel or 1–3" aria-label="Reel speed"><small>SPEED</small><b>STEADY</b></button>
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
@@ -122,29 +123,29 @@ function loadError(){
  play.onclick=()=>location.reload()
 }
 </script>
-<script src="swim.js?v=170"></script>
-<script src="game.js?v=170"></script>
-<script src="counter.js?v=170"></script>
-<script src="floats.js?v=170"></script>
-<script src="lure.js?v=170"></script>
-<script src="motion.js?v=170"></script>
-<script src="paint.js?v=170"></script>
-<script src="sky.js?v=170"></script>
-<script src="life.js?v=170"></script>
-<script src="tactics.js?v=170"></script>
-<script src="critters.js?v=170"></script>
-<script src="giants.js?v=170"></script>
-<script src="anglers.js?v=170"></script>
-<script src="icons.js?v=170"></script>
-<script src="nights.js?v=170"></script>
-<script src="story.js?v=170"></script>
-<script src="waters.js?v=170"></script>
-<script src="smelt.js?v=170"></script>
-<script src="deeds.js?v=170"></script>
-<script src="scene.js?v=170"></script>
-<script src="talk.js?v=170"></script>
-<script src="comfort.js?v=170"></script>
-<script src="touch.js?v=170"></script>
+<script src="swim.js?v=180"></script>
+<script src="game.js?v=180"></script>
+<script src="counter.js?v=180"></script>
+<script src="floats.js?v=180"></script>
+<script src="lure.js?v=180"></script>
+<script src="motion.js?v=180"></script>
+<script src="paint.js?v=180"></script>
+<script src="sky.js?v=180"></script>
+<script src="life.js?v=180"></script>
+<script src="tactics.js?v=180"></script>
+<script src="critters.js?v=180"></script>
+<script src="giants.js?v=180"></script>
+<script src="anglers.js?v=180"></script>
+<script src="icons.js?v=180"></script>
+<script src="nights.js?v=180"></script>
+<script src="story.js?v=180"></script>
+<script src="waters.js?v=180"></script>
+<script src="smelt.js?v=180"></script>
+<script src="deeds.js?v=180"></script>
+<script src="scene.js?v=180"></script>
+<script src="talk.js?v=180"></script>
+<script src="comfort.js?v=180"></script>
+<script src="touch.js?v=180"></script>
 <script>
 if(typeof counterHit!=='function'||typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function'||typeof padStep!=='function'||typeof nightStep!=='function'||typeof settings!=='function'||typeof storyStep!=='function'||typeof sceneStep!=='function'||typeof waterBack!=='function'||typeof talk!=='function'||typeof smeltStep!=='function'||typeof deedStep!=='function')loadError()
 </script>

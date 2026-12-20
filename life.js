@@ -7,11 +7,11 @@ let star=null,bottle=null,bats=null,wish=false
 const ghost={gone:false,rang:false}
 const GHOST_AT=213,GHOST_LEN=6
 const bottleNotes=[
- ['A wet note, signed R.','If you are reading this, the lake took another one of my lures. Keep it. It never caught anything for me.'],
- ['A note in pencil','Day forty on the water. The cabin on the left goes dark at half past two every night. As far as I know, nobody lives there.'],
+ ['A wet note, signed Ruth','If you are reading this, the lake took another one of my lures. Keep it. It never caught anything for me.'],
+ ['A note in pencil','The shore lights went out again. Ours at half past two, the other cabin at a quarter past three, then both at four. It isn\u2019t the wiring. Something is eating them.'],
  ['A note on a torn map','The old pike they call Ironjaw broke my rod in the spring of \u201989. I let him go. I think he remembers.'],
- ['A note, pressed hard','Don\u2019t row out at 3:33. If you do see the other boat, wave, and keep your lantern lit.'],
- ['The last note, signed R.','To whoever finds the last of these: the fish were never the point. The quiet is. Stay till dawn.']]
+ ['A note, pressed hard','There is a boat that crosses by the gate at 3:33. Somebody in it is looking for somebody. If you see it, wave, and keep your lantern lit.'],
+ ['The last note, signed Ruth','To whoever finds the last of these: the fish were never the point. The quiet is. Stay till dawn.']]
 
 function lifeStep(dt){
  chumStep(dt);critterStep(dt);schoolStep(dt);shadowStep(dt)
@@ -52,7 +52,7 @@ function starHead(){
  return [star.x0+420*k,star.y0+110*k]
 }
 function ghostState(){
- const m=102+time/12
+ const m=clockMin()
  if(ghost.gone||homeBoat>0||m<GHOST_AT||m>=GHOST_AT+GHOST_LEN)return null
  const k=(m-GHOST_AT)/GHOST_LEN
  return {x:1460-1180*k,y:182+sin(time*.8)*1.5,a:Math.min(1,k*8,(1-k)*8)}

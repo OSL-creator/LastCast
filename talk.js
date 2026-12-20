@@ -4,9 +4,10 @@
 const chatter={
  // The voice, before anyone knows whose it is.
  voice:{
-  lose:['That one will tell its friends.','It happens. It happened to me for a year.','Breathe. Cast again.','You held on too long. Everyone does.'],
+  lose:[M('Too much. I pulled too hard again.'),'That one will tell its friends.','It happens. It happened to me for a year.','Breathe. Cast again.','You held on too long. Everyone does.'],
   new:['Oh, I haven’t seen one of those in a while.','Write that one down.','Look at it. Look at it properly. Then let it go.'],
   storm:['Stay low. It passes. It always passes.','I don’t like the sound of that.'],
+  idle:[M('The rain sounds different on her cabin than on the other one.'),M('I used to hate the quiet out here.'),M('She’d have told me to wear a hat.'),'Sit up straight. Rods don’t like slouching.'],
   streak:['You’re getting good at this. It worries me a little.','Don’t count them. They can hear you counting.'],
   'row-reeds':['Mind the lilies. They’re holding on to something.'],
   'row-drop':['It’s a long way down, there.']},
@@ -34,5 +35,5 @@ function talk(kind){
 }
 function talkStep(dt){
  talkWait=Math.max(0,talkWait-dt)
- if(state==='ready'&&talkWait<=0&&age>9&&!panel.open&&data.eggs.includes('story2')&&fx()<dt/60)talk('idle')
+ if(state==='ready'&&talkWait<=0&&age>9&&!panel.open&&fx()<dt/60)talk('idle')
 }

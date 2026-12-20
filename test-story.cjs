@@ -49,7 +49,7 @@ async function story(device,tag){
   if(at.ch===0){await p.evaluate(()=>[...panel.querySelectorAll('footer button')].find(b=>/Keep/.test(b.textContent)).click());assert.equal(await p.evaluate(()=>{run(()=>panel.open,15);return panel.open}),false,'asks again');await p.evaluate(()=>endNight())}
   await p.evaluate(()=>panel.querySelector('footer button').click());await p.evaluate(()=>{skip()});await p.waitForTimeout(60);await shot(p,tag+'-'+(at.ch+1)+'-open')
  }
- assert.deepEqual(await p.evaluate(()=>[data.story.ch,storyOn(),data.night,JSON.stringify(data.story.said)]),[12,false,13,'{"scared":1,"turtle":1}'],tag+' ending')
+ assert.deepEqual(await p.evaluate(()=>[data.story.ch,storyOn(),data.night,JSON.stringify(data.story.said)]),[12,false,13,'{"found":1,"scared":1,"turtle":1}'],tag+' ending')
  assert.equal(await p.evaluate(()=>{closePanel();book();const ok=panel.textContent.includes('Ruth came home');closePanel();return ok}),true)
  assert.deepEqual(p.errors,[]);console.log('PASS story '+tag+': both parts, twelve nights, from a new save to the ending')
 }
@@ -68,8 +68,7 @@ async function stuck(){
     // The fish gets away.
     if(b.boss){for(let k=0;k<2;k++){if(!run(()=>shadow.fish===b.boss,60)){out.push(at+' boss does not come '+k);return}fish=b.boss;boss=-1;weight=50;shadow.fish=-1;newFish();newGiant();enter('fight');run(()=>age>.1);lose('a','b');if(!run(()=>state==='ready',20)){out.push(at+' no recast');return}}}
     else{fish=b.fish??1;boss=-1;weight=1;newFish();newGiant();enter('fight');lose('a','b');if(!run(()=>state==='ready',20))out.push(at+' no recast')}
-    // Much later, the goal can still be met.
-    if(b.hold){run(()=>false,240);if(!run(()=>clockMin()>=b.hold[0]-.1&&clockMin()<b.hold[1]+.5&&state==='ready'&&fadeT<=0,60))out.push(at+' hour lost at '+clockMin())}
+    // A little later, the goal can still be met.
     if(b.water&&hintOf(b).indexOf('row to')<0&&water()!==b.water)out.push(at+' no way there')
     if(b.storm){run(()=>false,400);if(!run(()=>sky.severe,60))out.push(at+' storm lost')}
    }catch(e){out.push(at+' '+e.stack.slice(0,300))}
@@ -153,7 +152,7 @@ async function nights(){
    ok(isDone(data.req[0]),'request '+t);ok(!/undefined|NaN/.test(requestRows()),'text '+t)}
   for(let i=0;i<200;i++){const q=newRequests();ok(new Set(q.map(r=>r.t)).size===3&&q.every(r=>r.need>0&&!/undefined|NaN/.test(requestKinds[r.t].text(r))),'draw '+JSON.stringify(q))}
   // A night ends, pays for dawn and starts the next one clean.
-  time=DAWN_TIME+210;reset();floats=[];floatQueue=[];run(()=>panel.open,10);ok(/^Dawn/.test(panel.querySelector('h2').textContent),'dawn card');const n=data.night,c0=data.coins;nextNight();ok(data.night===n+1&&data.coins===c0+100&&time<1&&data.tonight.fish===0&&state==='ready','next night');closePanel()
+  time=DAWN_TIME+185;reset();floats=[];floatQueue=[];run(()=>panel.open,10);ok(![...panel.querySelectorAll('footer button')].some(b=>/Keep/.test(b.textContent)),'fishing after dawn');ok(/^Dawn/.test(panel.querySelector('h2').textContent),'dawn card');const n=data.night,c0=data.coins;nextNight();ok(data.night===n+1&&data.coins===c0+100&&time<1&&data.tonight.fish===0&&state==='ready','next night');closePanel()
   ok(dawn()===0&&!sky.severe,'sky reset');step(1/120);ok(!panel.open,'card again')
   for(let i=2;i<30;i++){data.night=i;ok(mood()&&mood()!==moods[0],'mood '+i)}
   // Rank only climbs.
@@ -169,6 +168,36 @@ async function nights(){
  await p.evaluate(()=>{closePanel();time=700;data.clock=700;save()});await p.reload();await p.waitForFunction(()=>time>.1);await p.click('#play');const t=await p.evaluate(()=>time);assert(t>=700&&t<705,'clock '+t)
  assert.deepEqual(p.errors,[]);console.log('PASS nights: requests, dawn card, next night, ranks, charms, saved hour')
 }
+// A night that runs out: the scene, the card, and what carries over to the next try.
+async function lost(){
+ const p=await open();await p.click('#play')
+ const bad=await p.evaluate(()=>{
+  const out=[],ok=(v,s)=>v||out.push(s);guided=false;life.off=true;data.deeds=Object.keys(deeds);smelt.next=1e9
+  chapters.forEach((ch,i)=>ch.beats.forEach((b,j)=>{const at=i+'/'+j
+   try{
+    if(panel.open)closePanel();skip();fadeT=0;fadeTo=null;data.story={ch:i,b:j,n:0,off:false,tries:0};storyTurn();data.story.tries=0;startClock(storyStart());reset();sky.nextOut=1e9
+    ok(timeLeft()>=0,at+' late at once')
+    run(()=>begun===at,90);ok(begun===at,at+' never starts')
+    if(due()===Infinity)return
+    const given=Math.round(timeLeft());ok(given>=(b.done?20:300),at+' only '+given+'s')
+    // Nothing gets done. The night has to end by itself.
+    const keep=b.done;b.done=undefined;const ask=b.ask;b.ask=undefined
+    if(b.stop)stopped=STOP_MAX;time+=Math.max(0,timeLeft()-70);const night=data.night,coins=data.coins,ended=run(()=>panel.open,400);b.done=keep;b.ask=ask
+    ok(ended&&/got away/.test(panel.querySelector('h2').textContent),at+' does not end '+hourText(clockMin()))
+    ok(!/Keep fishing/.test(panel.textContent)&&!/undefined|NaN/.test(panel.textContent),at+' card')
+    panel.querySelector('footer button').click();skip();if(panel.open)closePanel()
+    ok(data.story.ch===i&&data.story.b===j&&data.night===night+1&&data.story.tries===1&&data.coins===coins,at+' next try')
+    ok(timeLeft()>30&&!nightLost,at+' next try time')
+   }catch(e){out.push(at+' '+e.stack.slice(0,300))}
+  }));return out})
+ assert.deepEqual(bad,[])
+ // The watch holds the hour at 4:44 but not for ever, and closing the page does not lose a night.
+ const r=await p.evaluate(()=>{if(panel.open)closePanel();fadeT=0;fadeTo=null;data.story={ch:6,b:1,n:0,off:false};storyTurn();startClock(storyStart());reset();run(()=>begun==='6/1'&&stopped>1,90);const a=hourText(clockMin()),l0=timeLeft();run(()=>false,60);const b=hourText(clockMin()),l1=timeLeft();data.story={ch:2,b:0,n:0,off:false};data.clock=2300;save();return [a,b,Math.round(l0-l1)]})
+ assert.deepEqual(await p.evaluate(()=>{data.coins=77;data.story={ch:4,b:1,n:0,off:false};reset();tonight();const b=t=>[...panel.querySelectorAll('footer button')].find(b=>b.textContent===t);b('Restart story').click();b('Start over').click();const first=!!scene;sceneEnd();return [first,data.story.ch,data.story.b,data.coins,hourText(clockMin()),panel.open]}),[true,0,0,77,'3:24',false])
+ await p.evaluate(()=>{data.story.ch=4;tonight()});await shot(p,'restart')
+ assert.deepEqual(r.slice(0,2),['4:44','4:44']);assert(Math.abs(r[2]-60)<2,'left '+r[2])
+ assert.deepEqual(p.errors,[]);console.log('PASS lost: every goal can run out, retry keeps progress, the watch holds 4:44')
+}
 async function comfort(){
  const p=await open();await p.evaluate(()=>{data.story.off=true});await p.click('#play')
  await p.evaluate(()=>{sky.next=sky.nextOut=1e9;life.off=true;settings()});await shot(p,'settings')
@@ -183,7 +212,7 @@ async function comfort(){
  assert.deepEqual(p.errors,[]);console.log('PASS comfort: volume, press to reel, calm picture, save codes')
 }
 const PHONE={viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true}
-const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,places,extras:()=>extras(undefined,'desk'),extrasPhone:()=>extras(PHONE,'phone'),nights,comfort}
+const parts={story:()=>story(undefined,'desk'),phone:()=>story(PHONE,'phone'),stuck,lost,places,extras:()=>extras(undefined,'desk'),extrasPhone:()=>extras(PHONE,'phone'),nights,comfort}
 ;(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));home='http://127.0.0.1:'+server.address().port+'/';browser=await chromium.launch({channel:'chrome',headless:true})
  const pick=process.argv.slice(2);await Promise.all((pick.length?pick:Object.keys(parts)).map(async n=>{try{await parts[n]()}catch(e){process.exitCode=1;console.log('FAIL '+n+': '+String(e.message).slice(0,900)+' '+(String(e.stack).match(/test-story\.cjs:\d+/g)||[]).join(' '))}}))
  await browser.close();server.close()})()

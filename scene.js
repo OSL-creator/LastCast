@@ -82,7 +82,7 @@ function daylight(a){
 }
 const places={
  lake:(k,t,s)=>{const h=homeBoat;if(s.home)homeBoat=s.home;try{shootLake(k,s.from||[836,470,1],s.to||[836,470,1.06],s.extra)}finally{homeBoat=h}},
- dawn:(k,t,s)=>{const keep=time,r=sky.rain,w=sky.flash;time=DAWN_TIME+60+110*k;sky.rain=0;sky.flash=0;try{shootLake(k,s.from||[836,470,1.05],s.to||[836,430,1.2],s.extra)}finally{time=keep;sky.rain=r;sky.flash=w}
+ dawn:(k,t,s)=>{const keep=time,r=sky.rain,w=sky.flash;time=DAWN_TIME+still+60+110*k;sky.rain=0;sky.flash=0;try{shootLake(k,s.from||[836,470,1.05],s.to||[836,430,1.2],s.extra)}finally{time=keep;sky.rain=r;sky.flash=w}
   c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);daylight(.5+.4*k)},
  // The dock, with whatever has been brought back to it.
  dock:(k,t,s)=>{
@@ -179,55 +179,70 @@ const L=(from,to,text,more)=>({at:'lake',from,to,text,...more}),V=s=>({...s,who:
 const knock=()=>tone(140,60,.5,.1),bellRing=()=>ringBell(),static_=()=>hiss(3000,.05,.6),low=()=>{tone(58,40,1.6,.14);tone(87,62,1.3,.07,.3)}
 const scenes={
  prologue:()=>[
-  L([836,300,1.05],[836,330,1.25],'There is a lake at the end of the road, and a boat nobody has used since autumn.'),
-  L([520,150,3.2],[520,140,2.6],'Two cabins. One light you can explain.'),
-  L([430,390,2.2],[425,370,2.7],'The boat came cheap. So did the lantern. Nobody at the shop would say whose they were.'),
-  {at:'radio',text:'The radio under the seat was free. You had not switched it on.',sound:static_}],
+  L([836,300,1.05],[836,330,1.25],'I grew up on this lake. My grandmother Ruth raised me, in the cabin on the left.'),
+  {at:'dock',bow:1,text:'Last October I stayed out too long and got caught in a storm. She took the old skiff and came looking for me.'},
+  L([430,390,2.2],[425,370,2.7],'I got home. She didn’t.'),
+  {at:'radio',text:'There’s a radio in each of our boats. She put them there so she could nag me. Since that night, mine has only had static on it.',sound:static_},
+  V({at:'radio',hum:1,text:'“…hello? I can see a lantern.”',sound:static_}),
+  L([520,150,3.2],[430,360,1.6],'That was last night. It only reaches her out here, after dark, and by sunrise it’s static again. So I leave her window lit, and I row out.')],
  open:[null,
-  ()=>[{at:'radio',text:'The radio is already on when you step aboard. You are fairly sure you turned it off.',hum:1,sound:static_},L([520,160,2.8],[520,140,3.4],'Across the water, the left cabin has its light on.')],
-  ()=>[{at:'dock',text:'There is an iron bracket on the end of the dock where a bell used to hang.'},{at:'dock',text:'The bolts were not unscrewed. They were bitten.',sound:knock}],
-  ()=>[{at:'dock',has:['bell'],text:'The wind has been trying the shutters since noon.'},{at:'radio',text:'The other station says clear skies. This station breathes in, and does not say anything.',sound:static_}],
-  ()=>[{at:'dock',has:['bell'],bow:1,text:'Forty feet of mooring rope are missing from the dock.'},{at:'dock',has:['bell'],bow:1,text:'The end that is left has been tied, very neatly, in a bow.'}],
-  ()=>[{at:'door',nails:1,text:'You go and look at the left cabin in daylight, or what passes for it.'},{at:'door',nails:1,blue:1,text:'Under the dirt, the door is blue.',sound:()=>chord(294,349,440)}],
-  ()=>[{at:'radio',watch:1,text:'There is a pocket watch on the seat. It stopped at 4:44.'},{at:'radio',watch:1,text:'It is still warm.',sound:knock}],
-  ()=>[{at:'dock',has:['bell','rope','light'],text:'Bell. Rope. Light. You check each one twice.'},{at:'radio',hum:1,text:'The radio hums on the seat beside you, and neither of you says much.'}]],
+  ()=>[{at:'door',blue:1,lit:1,text:'I fixed the lamp in Ruth’s window again. New bulb, new wire.'},{at:'door',blue:1,text:'It’ll go out at half past two. It does every night.',sound:knock}],
+  ()=>[{at:'dock',text:'The dock bell used to call the boats in. She rang it for me that night, and I rowed toward it.'},{at:'dock',text:'Then it stopped. The bolts weren’t undone. Something bit through them.',sound:knock}],
+  ()=>[{at:'dock',has:['bell'],text:'The forecast says stay in. Everyone with any sense has pulled their boat up.'},{at:'radio',hum:1,text:'But she comes through clearest in bad weather, so I’ve got my coat on.',sound:static_}],
+  ()=>[{at:'dock',has:['bell'],bow:1,text:'There’s still an end of rope tied to the dock, with Ruth’s bow in it.'},{at:'dock',has:['bell'],bow:1,text:'The other forty feet went out with the skiff.'}],
+  ()=>[{at:'door',blue:1,lit:1,text:'She asked me what colour the door was.'},{at:'door',blue:1,lit:1,text:'Blue, Ruth. You let me choose it.',sound:()=>chord(294,349,440)}],
+  ()=>[{at:'radio',watch:1,text:'Her watch was in the pocket of the coat she gave me. It stopped at 4:44, the night she went out.'},{at:'radio',watch:1,text:'It’s warm tonight.',sound:knock}],
+  ()=>[{at:'dock',has:['bell','rope','light'],text:'The bell, the rope, the light. I’ve checked each one twice.'},{at:'radio',hum:1,text:'I’ve made up her bed. I haven’t told her that, in case it’s bad luck.'}]],
  close:[
-  ()=>[L([430,390,1.6],[430,360,1.2],'You tie up at the dock. The radio clicks off before you can ask whose boat this was.')],
-  ()=>[{at:'door',nails:1,text:'Walking back, you pass the left cabin. The door is nailed shut.',sound:knock},{at:'door',nails:1,text:'The nails are old.'}],
-  ()=>[{at:'dock',has:['bell'],ring:1,text:'You hang the bell on its bracket. It rings once by itself.',sound:bellRing},L([1146,140,2.6],[1146,130,3.2],'Far out on the water, something answers.',{sound:()=>setTimeout(bellRing,900)})],
-  ()=>[{at:'dock',has:['bell'],dry:1,text:'The rain stops as your foot touches the dock.'},{at:'dock',has:['bell'],dry:1,glove:1,text:'In the bottom of the boat is a glove that isn’t yours.'}],
-  ()=>[{at:'dock',has:['bell','rope'],text:'You coil the rope by the bell. It is dry. It has never been dry.'}],
-  ()=>[{at:'carve',text:'On the underside of your seat, cut with a knife.',sound:knock},L([430,380,2.4],[430,370,1.5],'The boat was always hers. So is the lantern.')],
-  ()=>[{at:'door',blue:1,nails:1,lit:1,text:'You set her flame in the window of the left cabin.',sound:()=>chord(392,494,587)},L([520,140,3.4],[700,300,1.2],'From the water it must look very small. It must look like a star.')],
+  ()=>[L([430,390,1.6],[430,360,1.2],'She talked to me for half the night and never once asked my name.'),{at:'radio',text:'I’m not going to tell her yet. I don’t want to frighten her off the air.',sound:static_}],
+  ()=>[{at:'door',blue:1,text:'I stood outside her door for a while with the lamp in my hand.'},{at:'dock',bow:1,text:'A bell, a rope and a light. They’re all down there somewhere. I can fish.'}],
+  ()=>[{at:'dock',has:['bell'],ring:1,text:'I hung it back on the bracket and rang it until my arm hurt.',sound:bellRing},V(L([1146,140,2.6],[1146,130,3.2],'“I hear it,” she said. “I hear it, I hear it.”',{sound:()=>setTimeout(bellRing,900)}))],
+  ()=>[{at:'dock',has:['bell'],dry:1,text:'The rain stopped the moment I stepped onto the dock.'},{at:'dock',has:['bell'],dry:1,glove:1,text:'There’s a glove in the bottom of the boat. It’s one of hers. It wasn’t there when I set out.'}],
+  ()=>[{at:'dock',has:['bell','rope'],text:'Forty feet of rope, and it isn’t even wet. I tied it on with a proper knot this time.'}],
+  ()=>[{at:'carve',text:'She cut her name under this seat when she was nine. It’s always been her boat.',sound:knock},L([430,380,2.4],[430,370,1.5],'She went out in the leaky skiff because I had the good one.')],
+  ()=>[{at:'door',blue:1,lit:1,text:'I put her light in the window. Half past two came and went, and it stayed lit.',sound:()=>chord(392,494,587)},V(L([520,140,3.4],[700,300,1.2],'“There,” she said. “That’s what home looks like.”'))],
   null],
  // Before a fight, and at the turn of the story.
- [TOLL]:()=>[{at:'deep',fish:TOLL,text:'Something is ringing, a long way down.',sound:()=>{low();bellRing()}},V({at:'deep',fish:TOLL,text:'“That’s it. That’s the one that took it.”'})],
- [COIL]:()=>[{at:'deep',fish:COIL,text:'She is longer than the boat. She is longer than the dock.',sound:low},V({at:'deep',fish:COIL,text:'“Don’t let her get a loop on you. She got one on me.”'})],
- [EATER]:()=>[{at:'deep',fish:EATER,text:'It has come up under the light, to look at it.',sound:low},V({at:'deep',fish:EATER,dark:1,text:'“I saw its teeth. And then I didn’t see anything.”'})],
- boat:()=>[L([1000,230,1.8],[930,190,3.4],'There is a woman in the other boat. She is holding a radio to her mouth.',{sound:static_,home:.45}),V({at:'radio',hum:1,text:'“She’s saying everything I’m saying.”'}),L([900,200,2.6],[520,330,1.5],'Nobody says anything for a while. The lantern does not go out.',{home:.45})],
+ [TOLL]:()=>[{at:'deep',fish:TOLL,text:'Something is ringing, a long way down.',sound:()=>{low();bellRing()}},V({at:'deep',fish:TOLL,text:'“That’s it. That’s the one that took the bell.”'})],
+ [COIL]:()=>[{at:'deep',fish:COIL,text:'She’s longer than the boat. She’s longer than the dock.',sound:low},V({at:'deep',fish:COIL,text:'“Don’t let her get a loop on you. She got one on me.”'})],
+ [EATER]:()=>[{at:'deep',fish:EATER,text:'So that’s what has been putting her window out.',sound:low},V({at:'deep',fish:EATER,dark:1,text:'“I saw its teeth. And then I didn’t see anything.”'})],
+ boat:()=>[L([1000,230,1.8],[930,190,3.4],'There’s someone in that boat. I’d know the way she rows anywhere.',{sound:static_,home:.45}),V({at:'radio',hum:1,text:'“Hello? Is that you? Are you the one I’m looking for?”'}),L([900,200,2.6],[520,330,1.5],'She’s been going round out here since October, looking for me.',{home:.45})],
+ // The night is over and the job isn't done. The first line says what went wrong.
+ lost:why=>{
+  const sun=clockMin()>=299,home=data.story.ch>=8,again=['There’s always tonight.','She waited for me all those years after school. I can wait one more day.','I’ll sleep, and eat something, and row out again.'][(data.story.tries||1)%3]
+  return [sun?{at:'dawn',text:why,sound:home?null:static_}:L([700,300,1.2],[520,150,2.6],why,{sound:low}),
+   home?{at:'door',blue:1,day:sun,lit:!sun,cups:1,text:'Ruth has left a cup on the step for me. We’ll go again tonight.'}:{at:'radio',off:1,text:sun?'I sit there with the radio in my lap until my hands get cold.':'I call her for an hour. Nothing. I may as well row in.',sound:knock},
+   ...(home?[]:[{at:'dock',has:gotBack(),day:sun,dry:sun,text:again}])]},
+ // An ordinary night, when the sun comes up on it.
+ dawn:()=>{
+  const n=data.req.filter(isDone).length,t=data.tonight,home=data.eggs.includes('story')
+  return [{at:'dawn',from:[430,380,1.9],to:[836,430,1.1],text:n===3?'Sunrise. Every request on the board, done. I could get used to this.':t.fish===0?'Sunrise, and not one fish. Even the heron looked sorry for me.':n===0?'Sunrise. I caught my supper, but nothing anyone had asked me for.':dawnLines[data.night%dawnLines.length],sound:n?()=>chord(392,523,659):low},
+   home?{at:'door',blue:1,day:1,lit:1,cups:1,text:n?'Ruth has the kettle on. I can smell the toast from the dock.':'Ruth takes one look at me and puts the kettle on.'}:{at:'dock',day:1,dry:1,has:gotBack(),text:n?'I tie up, stiff all over, and go to find my bed.':'I tie up. Nobody asks how it went. I think they can tell.'}]},
  // Part two.
  open2:[
-  ()=>[L([1000,300,1.3],[1180,250,2.2],'There is a light in the reeds that was not there yesterday.',{water:'reeds',pip:1}),L([1180,250,2.2],[1200,250,2.8],'It is going round in small, worried circles.',{water:'reeds',pip:1})],
-  ()=>[{at:'dock',has:['bell','rope','light'],text:'Pip’s oar is missing. There are bite marks on the boat.',sound:knock},L([1100,520,1.5],[1150,560,2],'Pip has drawn you a picture of the suspect. It is mostly mouth.',{water:'reeds'})],
-  ()=>[{at:'radio',text:'The radio is quiet. In the kitchen, Ruth has stopped buttering toast.'},L([1180,250,2.2],[1000,300,1.2],'There is no light in the reeds tonight.',{water:'reeds',sound:low})],
-  ()=>[{at:'door',blue:1,lit:1,text:'There is a notice on the blue door, in eleven kinds of handwriting, all of them Pip’s.'},{at:'door',blue:1,lit:1,text:'“TONIGHT. BRING A LANTERN. BRING TOAST.”',sound:()=>chord(330,392,494)}]],
+  ()=>[L([1000,300,1.3],[1180,250,2.2],'There’s a light in the reeds that wasn’t there yesterday.',{water:'reeds',pip:1}),L([1180,250,2.2],[1200,250,2.8],'It’s going round in small, worried circles.',{water:'reeds',pip:1})],
+  ()=>[{at:'dock',has:['bell','rope','light'],text:'Pip’s oar is missing. There are bite marks on the boat.',sound:knock},L([1100,520,1.5],[1150,560,2],'Pip has drawn me a picture of the suspect. It’s mostly mouth.',{water:'reeds'})],
+  ()=>[{at:'radio',text:'Pip isn’t answering. In the kitchen, Ruth has stopped buttering toast.'},L([1180,250,2.2],[1000,300,1.2],'There’s no light in the reeds tonight.',{water:'reeds',sound:low})],
+  ()=>[{at:'door',blue:1,lit:1,text:'There’s a notice on our blue door, in eleven kinds of handwriting, all of them Pip’s.'},{at:'door',blue:1,lit:1,text:'“TONIGHT. BRING A LANTERN. BRING TOAST.”',sound:()=>chord(330,392,494)}]],
  close2:[
   ()=>[{at:'dock',has:['bell','rope','light'],text:'Two boats at the dock tonight. Pip has tied theirs up with eleven knots.'},V({at:'door',blue:1,lit:1,cups:1,text:'“They’ll be back,” says Ruth. “The ones who talk to themselves always come back.”'})],
   ()=>[{at:'dock',has:['bell','rope','light'],dry:1,text:'The oar is on the dock. Beside it, very neatly, is one small fish.'}],
-  ()=>[{at:'door',blue:1,lit:1,cups:3,text:'Three cups on the step tonight.'},V({at:'door',blue:1,lit:1,cups:3,text:'“Somebody came out for me, once,” says Ruth. “It’s only fair.”'})],
+  ()=>[{at:'door',blue:1,lit:1,cups:3,text:'Three cups on the step tonight.'},V({at:'door',blue:1,lit:1,cups:3,text:'“Somebody came out for me, once,” says Ruth, and doesn’t look at me. “It’s only fair.”'})],
   null],
- eater2:()=>[{at:'deep',fish:EATER,dark:1,text:'It has found a smaller light than yours.',sound:low},{at:'deep',fish:EATER,text:'“Over here,” you say, to something that cannot hear you. “Look over here.”'}],
+ eater2:()=>[{at:'deep',fish:EATER,dark:1,text:'It’s found a smaller light than mine.',sound:low},{at:'deep',fish:EATER,text:'Over here. Look over here. Leave them alone and look at me.'}],
  ending2:()=>[
-  L([836,300,1.1],[836,230,1.5],'You count forty lanterns, lose your place, and start again.',{lights:40,sound:()=>chord(262,330,392,523)}),
-  V(L([520,180,2.2],[700,200,1.8],'“I kept one light going for a long time,” says Ruth, “so somebody could find their way in.”',{lights:40})),
-  V(L([1100,200,2.2],[836,300,1.1],'“I never thought what it would look like if they all did.”',{lights:40})),
+  L([836,300,1.1],[836,230,1.5],'I count forty lanterns, lose my place, and start again.',{lights:40,sound:()=>chord(262,330,392,523)}),
+  V(L([520,180,2.2],[700,200,1.8],'“You kept one light going for me,” says Ruth. “I used to count it.”',{lights:40})),
+  V(L([1100,200,2.2],[836,300,1.1],'“I’d never get to the end of these.”',{lights:40})),
   {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'In the morning there are nine boats at the dock, and wet footprints, and no toast left anywhere.',sound:bellRing},
-  {at:'radio',hum:1,text:'On the seat, the radio clicks. “Hello?” says somebody you have never met. “Is this thing on?”',sound:static_},
-  {at:'dawn',from:[430,380,2.2],to:[836,470,1],lights:12,text:'You pick it up.',sound:()=>chord(392,523,659,784),len:7}],
+  {at:'radio',hum:1,text:'On the seat, the radio clicks. “Hello?” says somebody I’ve never met. “Is this thing on?”',sound:static_},
+  {at:'dawn',from:[430,380,2.2],to:[836,470,1],lights:12,text:'I pick it up.',sound:()=>chord(392,523,659,784),len:7}],
  ending:()=>[
-  {at:'dawn',text:'The radio clicks, and then it is only a radio.',sound:static_},
-  {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'You row in with the sun on your back. A second boat is tied at the dock, with forty feet of dry rope, in a very neat bow.',sound:bellRing},
-  {at:'door',blue:1,day:1,open:1,text:'The nails are gone from the blue door. Somebody has put the kettle on.',sound:()=>chord(262,330,392,523)},
-  {at:'door',blue:1,day:1,cups:1,lit:1,text:'Two cups stand on the step. One of them is full, and one of them is yours.'},
-  V({at:'door',blue:1,day:1,cups:1,lit:1,text:'“Keep the lantern. You’re better at it than I was. Somebody new will want teaching.  — R.”'}),
-  {at:'dawn',from:[430,380,2.2],to:[836,470,1],text:'Stay till dawn, she wrote. You did.',sound:()=>chord(392,523,659,784),len:8}]}
+  {at:'dawn',text:'The sun’s up. The radio clicks off, and I don’t mind, because I can hear her oars.',sound:static_},
+  {at:'dock',has:['bell','light'],day:1,dry:1,ring:1,text:'The old skiff is tied up at our dock, on forty feet of dry rope. She’s finished it with a bow.',sound:bellRing},
+  {at:'door',blue:1,day:1,open:1,text:'The blue door is open. Somebody has put the kettle on.',sound:()=>chord(262,330,392,523)},
+  V({at:'door',blue:1,day:1,cups:1,lit:1,text:'“All winter out there,” says Ruth, “and you still hold that rod like a broom.”'}),
+  {at:'door',blue:1,day:1,cups:1,lit:1,text:'Two cups on the step. One of them is mine.'},
+  {at:'dawn',from:[430,380,2.2],to:[836,470,1],text:'She stayed out until she’d found me. So I stayed till dawn.',sound:()=>chord(392,523,659,784),len:8}]}
+// What hangs on the dock by this point in the story.
+function gotBack(){const n=data.story.ch;return ['bell','rope','light'].slice(0,n>6?3:n>4?2:n>2?1:0)}

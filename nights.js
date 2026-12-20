@@ -103,56 +103,83 @@ function tonight(){
  const t=data.tonight,busy=state!=='ready'&&state!=='wait'
  modal('Night '+data.night+' · '+mood()[0],'<p>'+mood()[1]+'</p>'+storyCard()+waterRows()+'<h3>Requests</h3>'+requestRows()+'<small>All three pay '+ALL_DONE+' coins more.</small><h3>So far tonight</h3><p>'+
   t.fish+' fish · '+t.kg.toFixed(1)+' kg · '+t.coins+' coins'+(t.best?'<br>Best: '+t.best+', '+t.bestKg+' kg':'')+'</p>'+rankLine(),
-  [['Back',closePanel],...(busy?[]:[storyToggle(),['End the night',endNight]])])
+  [['Back',closePanel],...(busy?[]:[storyToggle(),...storyRestart(),['End the night',endNight]])])
  waterButtons()
 }
 // The dawn summary. It can be called early, but only staying up pays for the sunrise.
 const dawnLines=[
  'The heron left first.','Somebody on the far shore put the kettle on.','The gate was the last thing the light reached.',
- 'Your line is dry. Your sleeves are not.','A loon called once, and thought better of it.','The lake gave back your reflection.',
- 'The oar is where you left it. Almost.','The cabins went dark one by one, then bright.','Nobody asks what you caught. They ask what you saw.']
+ 'My line is dry. My sleeves are not.','A loon called once, and thought better of it.','The lake gave me back my reflection.',
+ 'The oar is where I left it. Almost.','The cabins went dark one by one, then bright.','Nobody asks what you caught. They ask what you saw.']
 function endNight(){
- const t=data.tonight,up=time>=DAWN_TIME,done=data.req.filter(isDone).length
- modal((up?'Dawn':'Turning in')+' · Night '+data.night,
-  '<p><i>'+(up?dawnLines[data.night%dawnLines.length]:chapterClosed()?'Chapter '+chapterCount()+' is behind you.':'You row home before the light.')+'</i></p>'+
+ const lost=nightLost,t=data.tonight,up=time-still>=DAWN_TIME,done=data.req.filter(isDone).length
+ modal((lost?'The night got away':up?'Dawn':'Turning in')+' · Night '+data.night,
+  '<p><i>'+(lost?'I keep the fish, and whatever I got done. The rest is still waiting for me.':chapterClosed()?'That’s one night closer. Chapter '+chapterCount()+' is done.':up?dawnLines[data.night%dawnLines.length]:storyOn()?'I row in early. I’ll have to start this night again.':'I row home before the light.')+'</i></p>'+
+  (lost?'<div class="row"><div>Still to do<small>'+beat().goal+'</small></div><small>'+data.story.b+'/'+chapters[data.story.ch].beats.length+' done</small></div>':'')+
   '<div class="row"><div>Fish landed</div><small>'+t.fish+(t.lost?' · '+t.lost+' got away':'')+'</small></div>'+
   '<div class="row"><div>Total weight</div><small>'+t.kg.toFixed(1)+' kg</small></div>'+
   (t.best?'<div class="row"><div>Best catch</div><small>'+t.best+' · '+t.bestKg+' kg</small></div>':'')+
   (t.names?'<div class="row"><div>Names for the journal</div><small>'+t.names+'</small></div>':'')+
   '<div class="row"><div>Requests</div><small>'+done+'/3</small></div>'+
   '<div class="row"><div>Coins earned</div><small>'+t.coins+(t.coins>data.log.bestNight&&data.log.nights?' · BEST NIGHT YET':'')+'</small></div>'+
-  (up?'<div class="row"><div>Stayed till dawn</div><small>+'+DAWN_PAY+' coins</small></div>':''),
-  [['Next night',nextNight],['Keep fishing',closePanel]])
+  (up&&!lost?'<div class="row"><div>Stayed till dawn</div><small>+'+DAWN_PAY+' coins</small></div>':''),
+  [[lost?'Try again tonight':'Next night',nextNight],...(up||lost?[]:[['Keep fishing',closePanel]])])
 }
-let dawnShown=false
+let dawnShown=false,nightLost=false,warned=0
+// The night runs out: at sunrise, or sooner when the story needed something done by then.
+function nightOver(){
+ dawnShown=true;nightLost=storyOn()&&!!beat();radio=null;radioQueue=[]
+ if(!nightLost){playScene(scenes.dawn(),endNight);return}
+ const late=chapters[data.story.ch].late;data.streak=0;save()
+ chord(294,247,196);playScene(scenes.lost(typeof late==='function'?late():late),endNight)
+}
+// A thought when the night is nearly gone.
+const hurry=[[60,['One more. I’ve got time for one more.','A minute, maybe. Come on.']],[180,['It’s getting late. I should hurry.','Not long now. I can feel it getting light.']]]
+function nightClock(){
+ const left=timeLeft();if(left===Infinity&&!dawnShown)return
+ const n=left<=60?2:left<=180?1:0
+ if(n<warned)warned=n
+ if(n>warned&&calm()&&!radio&&!radioQueue.length){warned=n;if(left>8)hear([M(hurry[2-n][1][data.night%2])])}
+ // The card was waved away, but the night is still over.
+ if(dawnShown&&state==='ready'&&age>1&&!panel.open){endNight();return}
+ if(left<=0&&!dawnShown&&calm()&&fadeT<=0&&!panel.open&&!turnIn&&(beat()||!storyOn()||asked))nightOver()
+}
+// How much of the night is left, under the clock.
+function nightBar(){
+ const left=timeLeft();if(left===Infinity||guided)return
+ const b=beat(),from=storyOn()?Math.max(102+storyStart()/12,b&&b.hold?b.hold[0]:0):102,full=(due()-from)*12+(b&&b.stop?STOP_MAX:0),k=clamp(left/Math.max(60,full))
+ box(30,76,226,9,'#03131dcc');box(32,78,222,5,'#24404c');box(32,78,222*k,5,left<120?red:k<.3?gold:ice)
+}
 function nextNight(){
- if(time>=DAWN_TIME)data.coins+=DAWN_PAY
+ if(time-still>=DAWN_TIME&&!nightLost)data.coins+=DAWN_PAY
  data.log.nights++;data.log.bestNight=Math.max(data.log.bestNight,data.tonight.coins)
  data.night++;data.tonight=freshTally();data.req=newRequests();data.clock=0
- startClock(0);storyTurn();save();reset();chord(196,294,392)
+ storyTurn();startClock(storyStart());save();reset();chord(196,294,392)
  const ch=storyOn()&&data.story.b===0&&data.story.n===0?chapters[data.story.ch]:null
- if(ch&&ch.open){closePanel();playScene(openScene()(),storyTitle);return}
+ if(ch&&!data.story.tries&&openScene()){closePanel();playScene(openScene()(),storyTitle);return}
  modal('Night '+data.night+' · '+mood()[0],'<p>'+mood()[1]+'</p><h3>Requests</h3>'+requestRows()+'<small>All three pay '+ALL_DONE+' coins more.</small>',[['Start fishing',closePanel]])
 }
 // Put the clock at a time of night, with the weather a night has by then.
 function startClock(t){
- time=t;dawnShown=dawnSeen=false
+ time=t;still=0;dawnShown=dawnSeen=nightLost=false;warned=0
  trail=[];swing.wrong=-9;netClicks=[];anglerClicks=[];school=null;chumCloud=null;floats=[];floatQueue=[]
  cabinsOff=[false,false];ghost.gone=ghost.rang=false;smelt.here=0;smelt.next=Math.max(smelt.next,150)
  Object.assign(sky,{night:Math.min(t,1500),warned:false,severe:false,surge:0,surgeGoal:0,target:.35,next:35,nextOut:170,out:0,lamp:1,blackout:0,thunder:0})
- if(shadow.fish<0&&t===0)shadow.next=Math.max(shadow.next,200)
+ if(shadow.fish<0&&time<=storyStart())shadow.next=Math.max(shadow.next,200)
 }
 let clockSave=0
 function heavier(w){return +(wishWeight(w)*moodGain('heavy')).toFixed(2)}
 function nightStep(dt){
  storyStep(dt);talkStep(dt);smeltStep(dt);deedStep(dt)
  if((clockSave+=dt)>10){clockSave=0;saveClock()}
- // Full daylight: the summary opens by itself between casts, once.
- if(!dawnShown&&time>DAWN_TIME+200&&state==='ready'&&age>2&&!floats.length&&!panel.open&&!radio&&!radioQueue.length&&!beat()){dawnShown=true;endNight()}
+ nightClock()
 }
 // Pick up tonight where it was left.
 function resumeNight(){
- if(data.clock>60&&data.clock<DAWN_TIME+200&&time<60)startClock(data.clock)
+ {
+  const ok=data.clock>60&&data.clock<DAWN_TIME+170;if(ok||storyOn()||time>60)startClock(ok?data.clock:storyStart())
+  if(storyOn()&&(clockMin()<102+storyStart()/12||timeLeft()<=0))startClock(storyStart())
+ }
  storyTitle()
  if(!guided&&!storyOn())say('NIGHT '+data.night+'  /  '+mood()[0].toUpperCase(),2)
 }

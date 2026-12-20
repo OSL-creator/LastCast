@@ -8,7 +8,7 @@ let toriiStreak=0,bell=0,netClicks=[],frogHop=-1,cabinsOff=[false,false],dawnSee
 const MOON_X=1300,TORII_X=1146
 // The clock reads 5:00 after about 40 minutes. Dawn then fades in over three minutes.
 const DAWN_TIME=(300-102)*12
-function dawn(){return clamp((time-DAWN_TIME)/180)}
+function dawn(){return clamp((time-still-DAWN_TIME)/180)}
 function storming(){return sky.rain>.75}
 // Fog wisps rise off the water and drift with the wind. Calm, clear air holds the most fog.
 const fog=[]
@@ -112,13 +112,15 @@ function downpour(){
 // Scheduled blackouts on the night clock (game minutes). Each one opens a
 // catch window for its own fish. The windows flicker for a few seconds first.
 const blackouts=[{at:150,cabins:[0],fish:CRAPPIE},{at:195,cabins:[1],fish:BURBOT},{at:240,cabins:[0,1],fish:EEL}],BLACKOUT_LEN=12
-function clockMin(){return 102+time/12}
-function blackout(){const m=clockMin();return blackouts.find(b=>m>=b.at&&m<b.at+BLACKOUT_LEN)||null}
+function clockMin(){return 102+(time-still)/12}
+// A story goal that needs the dark keeps the lights out longer.
+const darkFor=b=>storyWants(b.fish)?30:BLACKOUT_LEN
+function blackout(){const m=clockMin();return blackouts.find(b=>m>=b.at&&m<b.at+darkFor(b))||null}
 function cabinDark(i){
  const m=clockMin()
  for(const b of blackouts){
   if(!b.cabins.includes(i))continue
-  if(m>=b.at&&m<b.at+BLACKOUT_LEN)return true
+  if(m>=b.at&&m<b.at+darkFor(b))return true
   if(m>=b.at-.4&&m<b.at)return Math.sin(time*23+i)*Math.sin(time*7)>.1
  }
  return false

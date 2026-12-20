@@ -46,7 +46,7 @@ function lampKey(){
  // With the Lantern Eater on, the light only goes out when it takes it.
  else if(!(giant&&fish===EATER))snuff()
 }
-function koiTime(){const m=102+time/12;return m>=KOI_AT&&m<KOI_AT+KOI_LEN&&sky.lamp<.2||storyWants(KOI)&&begun!==''&&sky.lamp<.2}
+function koiTime(){const m=clockMin();return m>=KOI_AT&&m<KOI_AT+KOI_LEN&&sky.lamp<.2||storyWants(KOI)&&begun!==''&&sky.lamp<.2}
 
 function heronDraw(){
  if(heron.state==='gone')return

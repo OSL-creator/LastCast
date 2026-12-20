@@ -39,9 +39,13 @@ On Android the game goes full screen when you press Play. On an iPhone, use Shar
 
 ## The story
 
-A voice on the radio asks for your help, and eight nights follow from the first cast to the last morning. Four more nights make up part two, with somebody new on the lake. One goal at a time sits at the top of the screen, with a line on how to do it. Each step brings in a fish, a trick or a boss, and the lake helps: the fish you need bites more often, and the clock moves on to the right hour. Cutscenes open and close each night. Click or press Space for the next picture, or Escape (or **SKIP** in the corner) to leave the scene.
+Last October your grandmother Ruth rowed out in a storm to find you. You got home and she didn't. Now she answers on the boat radio, but only out on the water, after dark, until the sun comes up. Eight nights follow, and four more make up part two, with somebody new on the lake.
 
-You can fish for anything between steps. Losing a fish or missing an hour never ends the story. Press N and pick **Just fish** to set it aside and **Follow the story** to come back. While the story runs, the boss shadows wait for their chapter.
+Lines marked RUTH come over the radio. Lines in italics are your own thoughts, and so is the goal at the top of the screen. Under it is how to do it and how long is left. The lake helps: the fish you need bites more often, and the clock moves on to the right hour when you are early. Cutscenes open and close each night. Click or press Space for the next picture, or Escape (or **SKIP** in the corner) to leave the scene.
+
+**If the night runs out** before the goal is done, Ruth's voice goes back to static and the night is lost. You keep your fish, your coins and every goal you finished. You lose your streak and the sunrise bonus, and you try the rest again the next night with ten more minutes on the clock (thirty at most).
+
+You can fish for anything between steps, and losing a fish never ends the story. Press N and pick **Just fish** to set it aside and **Follow the story** to come back, or **Restart story** to begin again from the first night. While the story runs, the boss shadows wait for their chapter.
 
 ## Places
 
@@ -65,7 +69,7 @@ The journal holds a board of 32 long-term deeds, from a first fish to every crea
 
 ## Nights
 
-A night runs from 1:42 to dawn. Press N, or the list button, to see tonight's mood, three requests that pay coins, and your rank. Moods change the odds: some nights hide more shadows, some pay better, some storm. Stay until the sun is up for a bonus, or end the night early from the same card. The hour is kept when you close the page.
+A night runs from 1:42 until just after sunrise, about 42 minutes. Story nights start later and are shorter. The bar under the clock shows how much is left. When the sun is up the night ends with a short scene and a summary. Press N, or the list button, to see tonight's mood, three requests that pay coins, and your rank. Moods change the odds: some nights hide more shadows, some pay better, some storm. Stay until the sun is up for a bonus, or end the night early from the same card. The hour is kept when you close the page.
 
 Six charms in the tackle shop each bend one rule a little. Wear one at a time.
 

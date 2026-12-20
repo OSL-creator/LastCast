@@ -86,7 +86,7 @@ let wrote=stored()
 function save(){try{const s=JSON.stringify(data);localStorage.setItem(key,s);wrote=s}catch{volatile=true}}
 // The hour is saved on a timer and when the page is hidden. If another tab has saved
 // since, its progress is newer than ours and stays.
-function saveClock(){if(stored()!==wrote)return;data.clock=Math.floor(time);save()}
+function saveClock(){if(stored()!==wrote)return;data.clock=Math.floor(time-still);save()}
 // Version 2 adds trophies, cosmetics, bosses and secrets. Old saves keep everything
 // and their earlier catches count toward trophies and unlocks (without back pay).
 function migrate(){

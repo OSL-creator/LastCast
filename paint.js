@@ -206,7 +206,8 @@ function hud(){
  if(!phone)chumHud()
  if(state==='title')return
  giantHud()
- const min=102+Math.floor(time/12)
+ const min=Math.floor(clockMin())
+ nightBar()
  for(let i=-16;i<=16;i++){
   let width=Math.sqrt(256-i*i),cut=Math.abs(i+5)<16?8-Math.sqrt(256-(i+5)**2):width
   box(47-width,49+i,Math.max(0,Math.min(width,cut)+width),1.5,cream)

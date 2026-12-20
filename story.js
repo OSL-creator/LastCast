@@ -257,7 +257,7 @@ function storyStep(dt){
  if(!b||!b.boss)shadow.next=Math.max(shadow.next,60)
  if(!b){
   if(!turnIn&&!asked)turnIn=true
-  if(turnIn&&quiet&&age>1.2&&!panel.open){turnIn=false;if(chapters[s.ch].final)playScene(scenes[chapters[s.ch].final](),()=>storyEnding(s.ch));else{asked=true;playScene(closeScene()(),endNight)}}
+  if(turnIn&&quiet&&age>1.2&&!panel.open){turnIn=false;if(chapters[s.ch].final)playScene([...scenes[chapters[s.ch].final](),...scenes.credits(s.ch>8)],()=>storyEnding(s.ch));else{asked=true;playScene(closeScene()(),endNight)}}
   return
  }
  const id=s.ch+'/'+s.b

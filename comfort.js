@@ -10,11 +10,13 @@ function settings(){
  const row=(id,name,text,value)=>'<div class="row"><div>'+name+'<small>'+text+'</small></div><button data-set="'+id+'">'+value+'</button></div>'
  modal('Settings',
   row('volume','Volume','How loud the lake is.',Math.round((data.volume||1)*100)+'%')+
+  row('speed','Reel speed',phone?'How fast the lure comes in. The SPEED button by your thumb changes it too.':'How fast the lure comes in. Also the SPEED button, the wheel, or 1, 2 and 3.',speeds[speed])+
   row('tapReel','Reeling','Hold the button down, or tap once to start and again to stop.',data.tapReel?'Tap':'Hold')+
   row('hush','Radio company','Somebody says something now and then. The story always speaks.',data.hush?'Off':'On')+
   row('calm','Calm picture','No screen shake and much softer lightning.',data.calm?'On':'Off')+
   (phone&&navigator.vibrate?row('noBuzz','Buzz','A short buzz when a fish bites.',data.noBuzz?'Off':'On'):'')+
   row('backup','Save code','Keep a copy of your save, or move it to another device.','Open')+
+  (data.eggs.includes('story')?row('credits','Credits','Who was on the lake.','Roll'):'')+
   '<p>The guide slows your counter window and protects your line. The fish keeps moving even when you let go.</p>'+homeTip(),[
   [data.mute?'Sound off':'Sound on',()=>{mute();settings()}],
   [guided?'Guide on':'Guide off',()=>{guided=!guided;data.trained=!guided;save();settings()}],
@@ -22,7 +24,9 @@ function settings(){
  panel.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.set
   if(id==='backup'){backup();return}
-  if(id==='volume'){data.volume=volumes[(volumes.indexOf(data.volume||1)+1)%volumes.length];audio();tone(440,440,.2)}
+  if(id==='credits'){if(state!=='ready'){say('FINISH THIS CAST FIRST',2);closePanel();return}closePanel();playScene(scenes.credits(data.eggs.includes('story2')));return}
+  if(id==='speed'){speed=(speed+1)%3;data.speed=speed;showSpeed();tone(350+speed*170)}
+  else if(id==='volume'){data.volume=volumes[(volumes.indexOf(data.volume||1)+1)%volumes.length];audio();tone(440,440,.2)}
   else data[id]=!data[id]
   save();settings()
  })

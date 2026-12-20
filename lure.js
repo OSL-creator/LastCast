@@ -3,7 +3,7 @@
 const speeds=['SLOW','STEADY','FAST']
 const methods=['Hold on slow','Hold on steady','Two short flicks with a pause','Leave the lure still','Two fast bursts and a sharp jerk',
  'Hold on slow with the rod low · pump the dives','Three short lifts on slow or steady · wait out the tap','On fast, hold and sweep the rod high and low · trace the eight','']
-let speed=1,lure
+let speed=[0,1,2].includes(data.speed)?data.speed:1,lure
 function castLure(){
  enter('wait')
  lure={speed:0,dx:0,dy:0,rest:0,wind:0,lastTap:-10,taps:0,jerk:-10,
@@ -13,9 +13,10 @@ function castLure(){
  casts++
  castSecrets()
 }
+// Speed can be set any time between the title and a bite, and is remembered.
 function changeSpeed(n){
- if(!['ready','charge','wait','flight'].includes(state)||panel.open)return
- speed=clamp(n,0,2)
+ if(state==='title'||panel.open)return
+ speed=clamp(n,0,2);data.speed=speed;save();showSpeed()
  if(lure&&state==='wait'){lure.wind=0;lure.bursts=0}
  tone(350+speed*170)
 }
@@ -25,6 +26,8 @@ canvas.addEventListener('wheel',e=>{
  if(noteInput())return
  changeSpeed(speed-Math.sign(e.deltaY))
 },{passive:false})
+function showSpeed(){const b=document.querySelector('#pace');if(b)b.lastElementChild.textContent=speeds[speed]}
+showSpeed()
 function stopWinding(){
  // Short lifts on slow or steady draw walleye. Longer holds stay with bluegill and trout.
  if(speed<2&&lure.wind>=.28&&lure.wind<=.8){

@@ -13,6 +13,8 @@ function sceneSound(){const s=scene.shots[scene.i];if(s.sound)s.sound()}
 function sceneNext(){
  if(!scene)return
  const s=scene.shots[scene.i]
+ // The credits hurry along instead; the corner leaves them.
+ if(s.roll&&scene.t<shotTime(s)){scene.rush=1.2;return}
  // The first press finishes the line; the next one moves on.
  if(scene.t<typing(s)){scene.t=typing(s);return}
  if(scene.t<.35)return
@@ -34,7 +36,9 @@ function sceneEnd(){
 const typing=s=>.5+s.text.length*.03
 function shotTime(s){return s.len||Math.max(3.4,typing(s)+1.5+s.text.length*.028)}
 function sceneStep(dt){
- scene.t+=dt
+ const s=scene.shots[scene.i],bar=Math.floor(scene.t/8)
+ scene.rush=Math.max(0,(scene.rush||0)-dt);scene.t+=dt*(s.roll&&scene.rush>0?7:1)
+ if(s.roll&&Math.floor(scene.t/8)>bar&&scene.t<s.len-4)chord(...rollChords[bar%rollChords.length])
  if(scene.t>=shotTime(scene.shots[scene.i])){scene.t=99;sceneNext()}
 }
 function sceneDraw(){
@@ -53,7 +57,7 @@ function sceneDraw(){
  rows.forEach((r,i)=>{c.fillStyle=s.who?'#9fe0d8':'#f3e6c8';c.fillText(r.slice(0,Math.max(0,left)),x0,y0+i*size*1.32);left-=r.length})
  c.textAlign='right';c.font='bold '+(phone?Math.max(24,11/view.k):21)+'px Consolas,Menlo,monospace';c.fillStyle='#6f9097'
  c.fillText('SKIP ▸▸',W-40,50)
- if(scene.t>typing(s)){c.textAlign='left';c.fillText(phone?'TAP ▸':'CLICK ▸',40,50)}
+ if(scene.t>typing(s)){c.textAlign='left';c.fillText(s.roll?phone?'TAP TO HURRY ▸':'CLICK TO HURRY ▸':phone?'TAP ▸':'CLICK ▸',40,50)}
  c.restore()
 }
 // Camera: centre and zoom move from one framing to another.
@@ -80,7 +84,37 @@ function daylight(a){
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffc48a');g.addColorStop(.35,'#d98a7a');g.addColorStop(1,'#3a4a66')
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=a*.62;c.fillStyle=g;c.fillRect(-40,-40,W+80,H+80);c.restore()
 }
+// Credits: lines drift up over the lake at first light. '#' is a heading, '=' a title.
+const rollChords=[[196,294,392],[220,330,440],[175,262,349],[196,247,392]]
+function creditLines(two){
+ const l=data.log
+ return ['=LAST CAST','One more before dawn','','',
+  '#A game by','OSL Creator','',
+  '#Written and programmed with','Claude','',
+  '#Additional programming','Codex','','',
+  '#The people','Ruth','Minnow, who went out again',...(two?['Pip, who only turns left','Harold, in the bathtub','Forty lanterns']:['Somebody in the reeds, not yet introduced']),'',
+  '#The residents','The Tollkeeper','Grandmother Coil','The Lantern Eater',...(two?['The old gentleman, as himself']:[]),'A ghost koi, at 4:44','The heron, who left first','',
+  '#Your time on the lake',l.fish+' fish landed',...(l.kg?[l.kg+' kg in all']:[]),data.night+(data.night===1?' night':' nights')+' on the water',data.coins+' coins in the tin','','',
+  ...(two?['No fish were harmed.','One oar was.','']:['No fish were harmed.','All of them have been told about you.','']),'',
+  'Thank you for staying till dawn.']
+}
+const rollGap=()=>phone?62:50
+const rollLength=two=>(creditLines(two).length*rollGap()+H+60)/(phone?74:60)
 const places={
+ credits:(k,t,s)=>{
+  const was=homeBoat;homeBoat=0
+  try{places.dawn(k,t,{from:[560,400,1.5],to:[836,470,1],lights:s.lights})}finally{homeBoat=was}
+  c.fillStyle='#020d17b0';c.fillRect(0,0,W,H);c.textAlign='center';c.letterSpacing='0px'
+  let y0=H-30-t*(phone?74:60)
+  for(const row of creditLines(s.two)){
+   y0+=rollGap();if(y0<60||y0>H)continue
+   const kind=row[0],text='#='.includes(kind||' ')?row.slice(1):row
+   c.globalAlpha=clamp(Math.min((y0-80)/90,(H-110-y0)/90))
+   c.font=kind==='='?'bold 84px Georgia,serif':kind==='#'?'bold '+(phone?25:20)+'px Consolas,Menlo,monospace':'italic '+(phone?40:32)+'px Georgia,serif'
+   c.fillStyle=kind==='='?gold:kind==='#'?'#8bdbd6':'#f3e6c8';c.fillText(text,W/2,y0)
+  }
+  c.globalAlpha=1
+ },
  lake:(k,t,s)=>{const h=homeBoat;if(s.home)homeBoat=s.home;try{shootLake(k,s.from||[836,470,1],s.to||[836,470,1.06],s.extra)}finally{homeBoat=h}},
  dawn:(k,t,s)=>{const keep=time,r=sky.rain,w=sky.flash;time=DAWN_TIME+still+60+110*k;sky.rain=0;sky.flash=0;try{shootLake(k,s.from||[836,470,1.05],s.to||[836,430,1.2],s.extra)}finally{time=keep;sky.rain=r;sky.flash=w}
   c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);daylight(.5+.4*k)},
@@ -178,6 +212,7 @@ const places={
 const L=(from,to,text,more)=>({at:'lake',from,to,text,...more}),V=s=>({...s,who:1})
 const knock=()=>tone(140,60,.5,.1),bellRing=()=>ringBell(),static_=()=>hiss(3000,.05,.6),low=()=>{tone(58,40,1.6,.14);tone(87,62,1.3,.07,.3)}
 const scenes={
+ credits:two=>[{at:'credits',roll:1,two,lights:two?12:0,text:'',len:rollLength(two)}],
  prologue:()=>[
   L([836,300,1.05],[836,330,1.25],'I grew up on this lake. My grandmother Ruth raised me, in the cabin on the left.'),
   {at:'dock',bow:1,text:'Last October I stayed out too long and got caught in a storm. She took the old skiff and came looking for me.'},

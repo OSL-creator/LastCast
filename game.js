@@ -80,10 +80,12 @@ const oddities=[
  ['Pocket watch','Stopped at 4:44. It is still warm.']]
 const key='lastcast.v1'
 let data={coins:0,streak:0,best:0,records:{},gear:[0,0,0],mute:false}, volatile=false
-try{Object.assign(data,JSON.parse(localStorage.getItem(key)))}catch{volatile=true}
-const stored=()=>{try{return localStorage.getItem(key)}catch{return null}}
+// The Windows version keeps the save in a file (desktop/saves.js).
+const disk=()=>window.desktop||localStorage
+try{Object.assign(data,JSON.parse(disk().getItem(key)))}catch{volatile=true}
+const stored=()=>{try{return disk().getItem(key)}catch{return null}}
 let wrote=stored()
-function save(){try{const s=JSON.stringify(data);localStorage.setItem(key,s);wrote=s}catch{volatile=true}}
+function save(){try{const s=JSON.stringify(data);disk().setItem(key,s);wrote=s}catch{volatile=true}}
 // The hour is saved on a timer and when the page is hidden. If another tab has saved
 // since, its progress is newer than ours and stays.
 function saveClock(){if(stored()!==wrote)return;data.clock=Math.floor(time-still);save()}
@@ -522,8 +524,12 @@ const instructions=`<p><b>Cast.</b> Move up or down to aim. Hold left-click to b
 <p><b>Counter.</b> A dim arrow shows the move that is coming: up, down, left, right or shake. Let go, and when it turns gold move the mouse that way, or tap that arrow key. For a shake, wag the mouse from side to side. A counter weakens the run. Pike turn twice, so watch for a second arrow. Then hold again to reel.</p>
 <p><b>Land.</b> Click once in gold. A miss lets the fish escape and ends your streak.</p>
 <p><b>The night.</b> The weather worsens toward dawn. If the wind blows the lantern out, press L or click it to relight. New fish join the lake as you catch more, and a few legends are said to live here too. When a huge shadow crosses the water, cast at it.</p>`
+function desktopButtons(){
+ if(!window.desktop)return []
+ return [['Full screen',()=>desktop.fullScreen()],['Quit game',()=>{saveClock();desktop.quit()}]]
+}
 function pause(){
- modal('Fishing guide',guideText(),[...phoneButtons(pause),['Resume',closePanel]])
+ modal('Fishing guide',guideText(),[...phoneButtons(pause),...desktopButtons(),['Resume',closePanel]])
 }
 document.querySelector('#help').onclick=()=>modal('How to play',guideText(),[['Back',closePanel]])
 document.querySelector('#settings').onclick=()=>settings()
@@ -536,6 +542,8 @@ document.querySelector('#play').onclick=()=>{
 function mute(){data.mute=!data.mute;save();audio();soundIcon()}
 function soundIcon(){document.querySelector('#sound').style.opacity=data.mute?.45:1}
 soundIcon()
+// The speed button cycles and never takes the keyboard, so Space still reels.
+{const b=document.querySelector('#pace');b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{changeSpeed((speed+1)%3);b.blur()}}
 for(const [id,fn] of Object.entries({sound:mute,tonight:()=>tonight(),book,shop,pause}))document.querySelector('#'+id).onclick=fn
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 function move(e){const r=canvas.getBoundingClientRect();if(!panel.open){steer((e.clientY-r.top)*941/r.height);swingTo(e.clientX,e.clientY,Math.max(24,60*r.width/W),r)}}

@@ -47,6 +47,12 @@ Lines marked RUTH come over the radio. Lines in italics are your own thoughts, a
 
 You can fish for anything between steps, and losing a fish never ends the story. Press N and pick **Just fish** to set it aside and **Follow the story** to come back, or **Restart story** to begin again from the first night. While the story runs, the boss shadows wait for their chapter.
 
+The credits roll after each ending. Afterwards they are also in Settings.
+
+## Windows version
+
+`desktop/` wraps the same game in its own window. Run `desktop/build.ps1` to build `desktop/dist/Last Cast/Last Cast.exe`. It downloads Electron once (about 151 MB) and checks it. F11 or Alt+Enter switches full screen, and the pause card has **Full screen** and **Quit game**. The save is `Saved Games/Last Cast/save.json` in your user folder, with a spare copy beside it. To bring progress over from the browser, use **Save code** in Settings. `node desktop/test.cjs` tests the save file and the built app.
+
 ## Places
 
 Press N and choose **Row** to move the boat. Open water is always there. The reed bed opens after 12 fish and the drop-off after 30, or when the story needs them.

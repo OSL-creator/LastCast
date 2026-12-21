@@ -283,7 +283,7 @@ function storyStep(dt){
 function radioStep(dt){
  // Nobody talks over the dark while the clock jumps ahead.
  if(fadeT>0)return
- if(!radio&&radioQueue.length&&(calm()||state==='charge')){const l=radioQueue.shift();radio={...(l.text?l:{text:l}),t:0};radio.life=2.2+radio.text.length*.058;hiss(3000,.03,.25);tone(640,600,.05,.025)}
+ if(!radio&&radioQueue.length&&(calm()||state==='charge')&&!(quiet()&&floats.length)){const l=radioQueue.shift();radio={...(l.text?l:{text:l}),t:0};radio.life=2.2+radio.text.length*.058;hiss(3000,.03,.25);tone(640,600,.05,.025)}
  if(radio&&(calm()||state==='charge'||radio.t<.4)&&(radio.t+=dt)>radio.life){radio=null}
 }
 function storyEnding(ch){
@@ -355,8 +355,9 @@ function storyDraw(){
  if(state==='title'||!(calm()||state==='charge'))return
  const b=beat()
  if(!radio&&!b)return
+ if(!radio&&goalShort(b)){goalLine(b);return}
  // Below the buttons on a phone, beside the clock on a computer.
- const top=phone?Math.max(112,56/view.k):22,size=phone?Math.max(25,Math.min(38,13.5/view.k)):24,width=phone?1080:610,mid=phone?836:950
+ const top=phone?Math.max(112,56/view.k):22,size=phone?Math.max(25,Math.min(38,13.5/view.k)):24,width=phone?1080:610,mid=phone?836:800
  c.save();c.textAlign='center';c.textBaseline='alphabetic';c.letterSpacing='0px'
  c.font='bold '+size+'px Consolas,Menlo,monospace'
  const mine=!radio||radio.who==='ME',inner=z=>'italic '+Math.round(z*1.12)+'px Georgia,serif'

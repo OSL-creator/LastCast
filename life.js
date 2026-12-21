@@ -23,15 +23,16 @@ function lifeStep(dt){
   bottle.t+=dt;bottle.x-=dt*(11+sky.gust*10)
   if(bottle.x<690)bottle=null
  }
+ stageStep(dt)
  if(life.off)return
  const clear=sky.rain<.3&&dawn()<1
  if(sky.rain<.7&&(life.riseT-=dt)<=0){
   life.riseT=5+fx()*9
   if(rises.length<4){rises.push({x:760+fx()*720,y:300+fx()*330,t:0,hit:false});tone(900+fx()*200,600,.05,.012)}
  }
- if(clear&&(life.starT-=dt)<=0){life.starT=45+fx()*90;star={x0:150+fx()*1100,y0:8+fx()*45,t:0}}
- if(!bottle&&(life.bottleT-=dt)<=0){life.bottleT=360+fx()*240;bottle={x:1580,y:340+fx()*240,t:0}}
- if(clear&&!bats&&(life.batT-=dt)<=0){life.batT=60+fx()*80;bats={t:0,y:30+fx()*50,dir:fx()<.5?1:-1}}
+ if(clear&&(life.starT-=dt)<=0&&stageFree()){life.starT=45+fx()*90;star={x0:150+fx()*1100,y0:8+fx()*45,t:0}}
+ if(!bottle&&(life.bottleT-=dt)<=0&&stageFree()){life.bottleT=360+fx()*240;bottle={x:1580,y:340+fx()*240,t:0}}
+ if(clear&&!bats&&(life.batT-=dt)<=0&&stageFree()){life.batT=60+fx()*80;bats={t:0,y:30+fx()*50,dir:fx()<.5?1:-1}}
 }
 // A fresh rise near the lure makes the fish there quicker to follow it.
 function riseBoost(){

@@ -372,8 +372,8 @@ const v5=await p.evaluate(()=>{
   cast();chumCloud={x,y,t:0};check(chumBoost()===1.6,'chum boost');chumCloud.x+=400;check(chumBoost()===1,'far from chum')
   for(let i=0;i<61*10;i++)chumStep(.1);check(!chumCloud,'chum fades');reset()}
  // The heron flies in, fishes and leaves; clicked, it takes off. The owl's eyes can be clicked away.
- {life.off=false;sky.rain=.1;heron.state='gone';heron.next=0;owl.t=-1;owl.next=0;let strikes=0,stood=false
-  for(let i=0;i<60*20;i++){lifeStep(.05);if(heron.state==='stand'){stood=true;if(heron.strike>=0)strikes++}}
+ {life.off=false;sky.rain=.1;heron.state='gone';heron.next=0;owl.t=-1;owl.next=0;life.starT=life.batT=life.bottleT=1e9;star=bats=bottle=null;let strikes=0,stood=false
+  for(let i=0;i<60*20*2;i++){lifeStep(.05);if(heron.state==='stand'){stood=true;if(heron.strike>=0)strikes++}}
   check(stood&&strikes>0&&owl.next>0,'heron fishes '+strikes)
   heron.state='stand';heron.t=0;heron.stay=99;const [hx,hy]=heronPos()
   check(lifeClick(hx,hy-20)&&heron.state==='out'&&data.eggs.includes('heron'),'heron takes off')
@@ -413,14 +413,28 @@ const v5=await p.evaluate(()=>{
   reset();time=t0}
  // Messages float for at least three seconds, long ones for five, and a bite leaves them up.
  {const clear=()=>{floats=[];floatQueue=[]},up=t=>floats.some(f=>f.text===t)
-  reset();clear();say('SHORT',.5);say('LONG',2.4);advance(2.9);check(up('SHORT')&&up('LONG'),'three seconds')
+  data.busy=true;reset();clear();say('SHORT',.5);say('LONG',2.4);advance(2.9);check(up('SHORT')&&up('LONG'),'three seconds')
   advance(.3);check(!up('SHORT')&&up('LONG'),'short one gone');advance(1.6);check(up('LONG'),'almost five');advance(.4);check(!up('LONG'),'long one gone')
   say('READ ME',2);const y0=floats[0].y;advance(.5);enter('bite');step(1/120);check(up('READ ME')&&floats[0].y>y0,'a bite leaves it floating');reset()
   clear();const seen={};for(let i=0;i<7;i++)say('M'+i,i%2?.5:2)
   check(floats.length===3,'three at once '+floats.length)
   for(let i=0;i<120*20;i++){step(1/120);check(floats.length<=3,'stack');for(const f of floats)seen[f.text]=(seen[f.text]||0)+1/120}
   check(Object.keys(seen).length===7&&Object.values(seen).every(s=>s>2.95),'each message gets its time '+JSON.stringify(seen))
-  say('PUMP',.45);say('PUMP',.45);check(floats.length===1&&floats[0].n===2,'repeats count up');clear()}
+  say('PUMP',.45);say('PUMP',.45);check(floats.length===1&&floats[0].n===2,'repeats count up');clear();data.busy=false}
+ // The quiet screen: one message at a time, none over the radio, one visitor at a time.
+ {const clear=()=>{floats=[];floatQueue=[]},seen={}
+  reset();clear();radio=null;radioQueue=[];say('Q1',.5);say('Q2',2);say('Q3',.5);check(floats.length===1,'one at a time '+floats.length)
+  for(let i=0;i<120*12;i++){step(1/120);check(floats.length<=1,'quiet stack');for(const f of floats)seen[f.text]=1}
+  check(Object.keys(seen).length===3,'all three shown '+Object.keys(seen))
+  hear(['A LINE ON THE RADIO']);say('WAIT FOR IT',.5);let both=false,after=false
+  for(let i=0;i<120*12;i++){step(1/120);if(radio&&floats.length)both=true;if(!radio&&floats.length)after=true}
+  check(!both&&after,'messages wait for the radio '+[both,after]);clear();radio=null;radioQueue=[]
+  life.off=false;sky.rain=.1;heron.state='gone';heron.next=0;owl.t=-1;owl.next=0;bats=null;life.batT=0;star=null;life.starT=0;bottle=null;life.bottleT=0;stageGap=0
+  let most=0,kinds=new Set()
+  for(let i=0;i<20*600;i++){lifeStep(.05);const out=[heron.state!=='gone',owl.t>=0,!!bats,!!bottle,!!star];most=Math.max(most,out.filter(Boolean).length);out.forEach((o,k)=>o&&kinds.add(k))}
+  check(most===1&&kinds.size>=4,'one visitor at a time '+most+' '+[...kinds])
+  sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;heron.state='gone';owl.t=-1
+  const c0=data.casts;data.casts=0;check(!tipsKnown(),'tips at first');data.casts=9;check(tipsKnown(),'tips step aside');data.busy=true;check(!tipsKnown(),'busy keeps tips');data.busy=false;data.casts=c0}
  // Boss fish. A shadow crosses, a cast near it is taken, and each has its own trick.
  {const t0=time,coins0=data.coins
   reset();life.off=false;shadow.fish=-1;shadow.next=240;guided=true;for(let i=0;i<300;i++)shadowStep(1);check(shadow.fish<0,'no boss during the guide');guided=false

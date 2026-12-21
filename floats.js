@@ -14,8 +14,11 @@ function say(text,d=1){
  floatNext()
 }
 function floatNext(){
+ if(floatsWait())return
+ // On the quiet screen one shows at a time, and a long wait drops the short ones first.
+ while(quiet()&&floatQueue.length>3){const i=floatQueue.findIndex(f=>f.life<FLOAT_LONG);floatQueue.splice(i<0?0:i,1)}
  while(floatQueue.length){
-  if(floats.length>=FLOAT_MAX){
+  if(floats.length>=floatRoom()){
    // Only a long message that has had its three seconds gives up its place.
    const i=floats.findIndex(f=>f.t>=FLOAT_MIN)
    if(i<0)return

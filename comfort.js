@@ -13,6 +13,7 @@ function settings(){
   row('speed','Reel speed',phone?'How fast the lure comes in. The SPEED button by your thumb changes it too.':'How fast the lure comes in. Also the SPEED button, the wheel, or 1, 2 and 3.',speeds[speed])+
   row('tapReel','Reeling','Hold the button down, or tap once to start and again to stop.',data.tapReel?'Tap':'Hold')+
   row('hush','Radio company','Somebody says something now and then. The story always speaks.',data.hush?'Off':'On')+
+  row('busy','Quiet screen','Words take turns, the buttons fade while you wait, and the lake’s visitors come out one at a time.',data.busy?'Off':'On')+
   row('calm','Calm picture','No screen shake and much softer lightning.',data.calm?'On':'Off')+
   (phone&&navigator.vibrate?row('noBuzz','Buzz','A short buzz when a fish bites.',data.noBuzz?'Off':'On'):'')+
   row('backup','Save code','Keep a copy of your save, or move it to another device.','Open')+
@@ -43,7 +44,7 @@ function titleButtons(){
  fresh.hidden=!go
 }
 // Settings stay with the device; everything else starts again.
-const keepers=['mute','volume','tapReel','calm','noBuzz','hush','speed','trained']
+const keepers=['mute','volume','tapReel','calm','noBuzz','hush','speed','trained','busy']
 function newGame(){
  const fresh={coins:0,streak:0,best:0,records:{},gear:[0,0,0],mute:false}
  for(const k of keepers)if(data[k]!==undefined)fresh[k]=data[k]

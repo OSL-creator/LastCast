@@ -27,6 +27,7 @@ h2{margin:0 0 .6em;letter-spacing:.08em}p{color:#c8e1dd;line-height:1.5}
 .row{display:flex;align-items:center;justify-content:space-between;gap:1em;border-top:1px solid #35505a;padding:.65em 0}
 small{color:#8bdbd6;display:block;margin-top:.3em}
 html.scene nav{visibility:hidden}
+nav{transition:opacity .5s}html.idle nav{opacity:.25}html.phone.idle nav{opacity:.5}html.idle nav:hover,html.idle nav:focus-within{opacity:1;transition:opacity .15s}
 .item img.fish{width:5.2em;height:2.2em;border:0;image-rendering:auto}
 dialog>img.fish{display:block;width:11em;margin:.1em auto .4em}
 textarea{width:100%;font:inherit;font-size:.8em;color:#c8e1dd;background:#03131d;border:1px solid #35505a;padding:.6em;word-break:break-all;-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -123,29 +124,30 @@ function loadError(){
  play.onclick=()=>location.reload()
 }
 </script>
-<script src="swim.js?v=180"></script>
-<script src="game.js?v=180"></script>
-<script src="counter.js?v=180"></script>
-<script src="floats.js?v=180"></script>
-<script src="lure.js?v=180"></script>
-<script src="motion.js?v=180"></script>
-<script src="paint.js?v=180"></script>
-<script src="sky.js?v=180"></script>
-<script src="life.js?v=180"></script>
-<script src="tactics.js?v=180"></script>
-<script src="critters.js?v=180"></script>
-<script src="giants.js?v=180"></script>
-<script src="anglers.js?v=180"></script>
-<script src="icons.js?v=180"></script>
-<script src="nights.js?v=180"></script>
-<script src="story.js?v=180"></script>
-<script src="waters.js?v=180"></script>
-<script src="smelt.js?v=180"></script>
-<script src="deeds.js?v=180"></script>
-<script src="scene.js?v=180"></script>
-<script src="talk.js?v=180"></script>
-<script src="comfort.js?v=180"></script>
-<script src="touch.js?v=180"></script>
+<script src="swim.js?v=190"></script>
+<script src="game.js?v=190"></script>
+<script src="counter.js?v=190"></script>
+<script src="floats.js?v=190"></script>
+<script src="lure.js?v=190"></script>
+<script src="motion.js?v=190"></script>
+<script src="paint.js?v=190"></script>
+<script src="sky.js?v=190"></script>
+<script src="life.js?v=190"></script>
+<script src="tactics.js?v=190"></script>
+<script src="critters.js?v=190"></script>
+<script src="giants.js?v=190"></script>
+<script src="anglers.js?v=190"></script>
+<script src="icons.js?v=190"></script>
+<script src="nights.js?v=190"></script>
+<script src="story.js?v=190"></script>
+<script src="waters.js?v=190"></script>
+<script src="smelt.js?v=190"></script>
+<script src="deeds.js?v=190"></script>
+<script src="scene.js?v=190"></script>
+<script src="talk.js?v=190"></script>
+<script src="comfort.js?v=190"></script>
+<script src="quiet.js?v=190"></script>
+<script src="touch.js?v=190"></script>
 <script>
 if(typeof counterHit!=='function'||typeof workLure!=='function'||typeof frame!=='function'||typeof crew!=='function'||typeof fight!=='function'||typeof newFish!=='function'||typeof skyStep!=='function'||typeof lifeStep!=='function'||typeof tossChum!=='function'||typeof critterStep!=='function'||typeof icon!=='function'||typeof say!=='function'||typeof anglerPart!=='function'||typeof giantStep!=='function'||typeof padStep!=='function'||typeof nightStep!=='function'||typeof settings!=='function'||typeof storyStep!=='function'||typeof sceneStep!=='function'||typeof waterBack!=='function'||typeof talk!=='function'||typeof smeltStep!=='function'||typeof deedStep!=='function')loadError()
 </script>

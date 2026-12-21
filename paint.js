@@ -206,19 +206,22 @@ function hud(){
  if(!phone)chumHud()
  if(state==='title')return
  giantHud()
- const min=Math.floor(clockMin())
+ const min=Math.floor(clockMin()),dim=hudDim()
+ c.save();c.globalAlpha=1-.75*dim
  nightBar()
+ c.globalAlpha=1-.45*dim
  for(let i=-16;i<=16;i++){
   let width=Math.sqrt(256-i*i),cut=Math.abs(i+5)<16?8-Math.sqrt(256-(i+5)**2):width
   box(47-width,49+i,Math.max(0,Math.min(width,cut)+width),1.5,cream)
  }
  label('0'+Math.floor(min/60)%10+':'+String(min%60).padStart(2,'0'),62,38,cream,142)
- if(!phone&&!guided&&(state==='ready'||state==='wait'))label('NIGHT '+data.night+'  ·  '+data.req.filter(isDone).length+'/3  ·  N',132,18,ice,142)
+ if(!phone&&!guided&&(state==='ready'||state==='wait')&&!(quiet()&&storyOn()&&beat()))label('NIGHT '+data.night+'  ·  '+data.req.filter(isDone).length+'/3  ·  N',132,18,ice,142)
  if(data.streak)label('STREAK '+data.streak,98,20,gold,115)
+ c.restore()
  if(state==='ready'){
   if(guided)label('GUIDED CATCH',799,26,gold)
   else if(shadow.fish>=0)label('CAST AT THE SHADOW',822,28,red)
-  label('AIM UP OR DOWN   /   HOLD TO CAST',868,26,ice)
+  if(!tipsKnown()||age>8)label('AIM UP OR DOWN   /   HOLD TO CAST',868,26,ice)
  }else if(state==='charge'){
   label('RELEASE AT THE GOLD RING',835)
   gauge(power,k=>Math.abs(820+730*k-spotX)<76?gold:'#72bdc6')

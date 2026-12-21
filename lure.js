@@ -10,7 +10,7 @@ function castLure(){
        bursts:0,lastBurst:-10,turn:0,track:[],wake:[],nextWake:0,nextClick:0,
        target:-1,interest:0,following:false,lifts:0,lastLift:-10,
        sweeps:0,lastSweep:-10,sweepDir:0,pivot:aim,extreme:aim,castY:y}
- casts++
+ casts++;data.casts=(data.casts||0)+1
  castSecrets()
 }
 // Speed can be set any time between the title and a bite, and is remembered.
@@ -26,7 +26,8 @@ canvas.addEventListener('wheel',e=>{
  if(noteInput())return
  changeSpeed(speed-Math.sign(e.deltaY))
 },{passive:false})
-function showSpeed(){const b=document.querySelector('#pace');if(b)b.lastElementChild.textContent=speeds[speed]}
+let speedShown=-9
+function showSpeed(){speedShown=performance.now();const b=document.querySelector('#pace');if(b)b.lastElementChild.textContent=speeds[speed]}
 showSpeed()
 function stopWinding(){
  // Short lifts on slow or steady draw walleye. Longer holds stay with bluegill and trout.
@@ -167,7 +168,7 @@ function lureHud(){
   speed===2?'SHORT BURSTS + A SHARP JERK':l.taps&&age-l.lastTap<1.5?'PAUSE AND FLICK AGAIN':'HOLD TO REEL OR LET IT SINK'
  label(steadyText(status),phone?850:770,27,l.following?gold:ice)
  // On a phone the speed button shows this.
- if(phone)return
+ if(phone||!speedTip())return
  speeds.forEach((name,i)=>label(name,833,23,i===speed?gold:'#87aeb6',836+(i-1)*175))
  label('WHEEL OR 1–3  /  SPEED     J  /  LURE GUIDE',891,22)
 }

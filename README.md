@@ -83,6 +83,8 @@ Six charms in the tackle shop each bend one rule a little. Wear one at a time.
 
 The title screen has **Continue**, with the night, coins and fish of the save on this device, and **New game**. A new game asks first, offers the save code, and keeps your settings. The browser and the Windows version each keep their own save; a save code moves one between them.
 
+**Quiet screen** is on unless you turn it off. Messages take turns, so nothing floats over a radio line. The story goal shows in full when it changes and then shrinks to one line under the clock. The buttons and clock fade while you wait and during a fight, and come back when you move the mouse or touch the screen. The how-to lines step aside after your first few casts and come back if you stop for a while. The heron, owl, bats, bottles and falling stars come out one at a time with a pause between; the rain, fog, lightning and the 3:33 boat are unchanged.
+
 Volume, tap-to-reel (no holding), a calm picture with fewer flashes and no shake, phone vibration, the catch guide, and a save code that moves your progress to another device.
 
 ## Work the lure

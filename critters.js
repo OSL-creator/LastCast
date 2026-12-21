@@ -15,8 +15,8 @@ function critterStep(dt){
  }else if(heron.state==='out'&&heron.t>4)heron.state='gone'
  if(owl.t>=0&&(owl.t+=dt)>16)owl.t=-1
  if(life.off)return
- if(heron.state==='gone'&&sky.rain<.6&&(heron.next-=dt)<=0){heron.state='in';heron.t=0;heron.next=120+fx()*150}
- if(owl.t<0&&sky.rain<.5&&(owl.next-=dt)<=0){owl.t=0;owl.next=80+fx()*120;tone(392,370,.35,.02);tone(370,350,.5,.02,.5)}
+ if(heron.state==='gone'&&sky.rain<.6&&(heron.next-=dt)<=0&&stageFree()){heron.state='in';heron.t=0;heron.next=120+fx()*150}
+ if(owl.t<0&&sky.rain<.5&&(owl.next-=dt)<=0&&stageFree()){owl.t=0;owl.next=80+fx()*120;tone(392,370,.35,.02);tone(370,350,.5,.02,.5)}
 }
 function leaveHeron(){heron.state='out';heron.t=0;heron.strike=-1;tone(260,180,.25,.03)}
 // Where the heron is drawn: flying in from the left, standing, or flying off.

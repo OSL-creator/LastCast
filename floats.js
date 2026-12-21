@@ -43,7 +43,7 @@ function floatCalm(){
  floats=floats.filter(f=>f.life>=FLOAT_LONG);floatQueue=floatQueue.filter(f=>f.life>=FLOAT_LONG)
 }
 function floatDraw(){
- if(state==='title')return
+ if(state==='title'||quiet()&&(state==='fight'||state==='eight'))return
  c.save()
  floats.forEach((f,i)=>{
   const age=floats.length-1-i

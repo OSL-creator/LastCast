@@ -190,7 +190,7 @@ function giantHud(){
  const g=giant
  if(!g||!['fight','net'].includes(state))return
  const x0=556,w=560
- label(giantName(),42,27,red)
+ if(!quiet())label(giantName(),42,27,red)
  box(x0-4,54,w+8,24,'#00101c');box(x0-2,56,w+4,20,cream);box(x0,58,w,16,'#1d0f14')
  box(x0,58,Math.round(w*g.shown),16,'#ffd9a0');box(x0,58,Math.round(w*g.hp),16,g.half?'#e2452f':'#c8563a')
  box(x0,58,Math.round(w*g.hp),5,'#ffffff30');box(x0+w/2-1,56,3,20,cream)
@@ -200,10 +200,10 @@ function giantHud(){
   box(u-13,v-r-6,26,r*2+12,'#00101ccc');box(u-9,v-r,18,r*2,'#ed6550')
   box(u-9,v-r*.75,18,r*1.5,'#8a7a52');box(u-9,v-r*.4,18,r*.8,'#76bcc8')
   box(u-17,v+g.twist*r-4,34,8,k>.75?'#ffffff':cream);box(u-13,v+g.twist*r-2,26,4,'#06202c')
-  label('TWIST',v-r-18,18,cream,u)
+  if(!quiet())label('TWIST',v-r-18,18,cream,u)
   if(coilWarn())arrow(g.way>0)
  }
- if(g.card>0&&state==='fight'){
+ if(g.card>0&&state==='fight'&&!quiet()){
   const a=Math.min(1,(5-g.card)/.3,g.card/.7)
   c.save();c.globalAlpha=a
   const band=c.createLinearGradient(300,0,1372,0)

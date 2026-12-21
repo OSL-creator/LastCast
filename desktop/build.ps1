@@ -20,7 +20,7 @@ Remove-Item (Join-Path $out 'resources\default_app.asar') -ErrorAction SilentlyC
 $app=Join-Path $out 'resources\app';$game=Join-Path $app 'game'
 New-Item -ItemType Directory -Force $game|Out-Null
 foreach($f in 'package.json','main.js','preload.js','saves.js'){Copy-Item (Join-Path $here $f) $app}
-Copy-Item (Join-Path $root '*.js'),(Join-Path $root '*.png'),(Join-Path $root 'index.html'),(Join-Path $root 'manifest.webmanifest') $game
+Copy-Item (Join-Path $root '*.js'),(Join-Path $root '*.png'),(Join-Path $root '*.webp'),(Join-Path $root 'index.html'),(Join-Path $root 'manifest.webmanifest') $game
 Remove-Item (Join-Path $game 'preview.png'),(Join-Path $game 'fight.png'),(Join-Path $game 'counter.png'),(Join-Path $game 'splash.png') -ErrorAction SilentlyContinue
 $exe=Join-Path $out 'Last Cast.exe'
 Move-Item (Join-Path $out 'electron.exe') $exe

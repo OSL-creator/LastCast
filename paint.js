@@ -214,9 +214,11 @@ function hud(){
   let width=Math.sqrt(256-i*i),cut=Math.abs(i+5)<16?8-Math.sqrt(256-(i+5)**2):width
   box(47-width,49+i,Math.max(0,Math.min(width,cut)+width),1.5,cream)
  }
- label('0'+Math.floor(min/60)%10+':'+String(min%60).padStart(2,'0'),62,38,cream,142)
+ // A fight on the quiet screen keeps only the moon and the bar up here.
+ const words=!(quiet()&&state==='fight')
+ if(words)label('0'+Math.floor(min/60)%10+':'+String(min%60).padStart(2,'0'),62,38,cream,142)
  if(!phone&&!guided&&(state==='ready'||state==='wait')&&!(quiet()&&storyOn()&&beat()))label('NIGHT '+data.night+'  ·  '+data.req.filter(isDone).length+'/3  ·  N',132,18,ice,142)
- if(data.streak)label('STREAK '+data.streak,98,20,gold,115)
+ if(data.streak&&words)label('STREAK '+data.streak,98,20,gold,115)
  c.restore()
  if(state==='ready'){
   if(guided)label('GUIDED CATCH',799,26,gold)
@@ -251,7 +253,7 @@ function hud(){
    hint=swim.twist>.7?'LINE TWISTING  /  LET IT UNWIND':hint
    c.fillStyle='#0008';c.fillRect(640,58,300,10)
    c.fillStyle=swim.twist>.7?red:'#9fc4b0';c.fillRect(640,58,300*swim.twist,10)
-   label('TWIST',66,16,cream,phone?575:604)
+   if(!quiet())label('TWIST',66,16,cream,phone?575:604)
   }
   hint=waterHint()||hint
   if(boss===1&&swim.z>20)hint='KEEP IT TIGHT IN THE AIR'
@@ -264,22 +266,23 @@ function hud(){
   hint=steadyText(fightHint,counter&&phase==='run')
   if(sign&&(sign[1]||yank.t>.4))moveSign(...sign)
   hitSign()
-  if(boss>=0)label(bossOf().name.toUpperCase(),140,24,red)
+  if(boss>=0&&!quiet())label(bossOf().name.toUpperCase(),140,24,red)
   // The fixed controls already say this one on a computer.
-  if(phone||hint!=='HOLD TO REEL')label(hint,791,32,tension>.91?red:gold)
-  if(!phone){cueStrip();label('TENSION',934,18)}
-  else if(!canCounter())label('TENSION',847,24)
-  if(guided){label('REEL',905,21,ice,455);label('LET GO',905,21,red,phone?1255:1220)}
-  if(!guided)label((dist/32).toFixed(1)+' M',904,24,cream,1265)
+  // On the quiet screen a fight has no words: the strip, the arrows and the tension bar.
+  if(!quiet()&&(phone||hint!=='HOLD TO REEL'))label(hint,791,32,tension>.91?red:gold)
+  if(!phone){cueStrip();if(!quiet())label('TENSION',934,18)}
+  else if(!canCounter()&&!quiet())label('TENSION',847,24)
+  if(guided&&!quiet()){label('REEL',905,21,ice,455);label('LET GO',905,21,red,phone?1255:1220)}
+  if(!guided&&!quiet())label((dist/32).toFixed(1)+' M',904,24,cream,1265)
   leadDraw()
   gauge(tension,k=>k<.2?'#76bcc8':k>.8?'#ed6550':cream)
  }else if(state==='dip')smeltHud()
  else if(state==='eight'){
   arrow()
-  label('FIGURE EIGHT '+eight.done+'/'+eight.need+'  /  SWEEP '+(eight.want<0?'UP':'DOWN'),791,32,gold)
+  if(!quiet())label('FIGURE EIGHT '+eight.done+'/'+eight.need+'  /  SWEEP '+(eight.want<0?'UP':'DOWN'),791,32,gold)
   gauge(1-age/((guided?10:7)*eight.need/4),k=>k<.25?'#ed6550':ice)
  }else if(state==='net'){
-  label((rare()&&!guided?'RARE  /  ':'')+'ONE CHANCE  /  CLICK IN GOLD',830)
+  if(!tipsKnown())label((rare()&&!guided?'RARE  /  ':'')+'ONE CHANCE  /  CLICK IN GOLD',830)
   gauge(netPosition(),k=>inGold(k)?gold:'#457a89')
  }
  floatDraw()
@@ -301,15 +304,16 @@ function frame(now){
  }catch(error){for(let i=0;i<12;i++)c.restore();throw error}
  finally{if(phone)padStep(elapsed)}
 }
-async function loadArt(image,path){
- for(const url of [path,path+'?retry=1']){
+// The small WebP first; the PNG is there for browsers that cannot read it.
+async function loadArt(image,name){
+ for(const url of [name+'.webp',name+'.png',name+'.png?retry=1']){
   image.src=url
   try{await image.decode();return}catch{}
  }
  throw Error('Missing artwork')
 }
 // Wait for every script, so the first frame never runs with one still loading.
-addEventListener('DOMContentLoaded',()=>Promise.all([loadArt(lake,'lake.png'),loadArt(boat,'boat.png')]).then(()=>{
+addEventListener('DOMContentLoaded',()=>Promise.all([loadArt(lake,'lake'),loadArt(boat,'boat')]).then(()=>{
  if(loadFailed)return
  document.querySelector('#play').disabled=false
  titleButtons()

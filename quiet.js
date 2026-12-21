@@ -13,7 +13,7 @@ function stageStep(dt){stageGap=visitorOut()?QUIET_GAP:Math.max(0,stageGap-dt)}
 function stageFree(){return !quiet()||!visitorOut()&&stageGap<=0&&calm()&&!radio}
 
 // Floating messages wait while somebody is on the radio.
-function floatsWait(){return quiet()&&(!!radio||calm()&&radioQueue.length>0)}
+function floatsWait(){return quiet()&&calm()&&(!!radio||radioQueue.length>0)}
 function floatRoom(){return quiet()?1:FLOAT_MAX}
 
 // The buttons and the clock fade while you wait for a bite and during a fight.
@@ -48,5 +48,22 @@ function goalLine(b){
  c.fillStyle='#03131dcc';c.fillRect(24,y-size-4,w+20,size+12)
  c.fillStyle=gold;c.fillRect(24,y-size-4,3,size+12)
  c.fillStyle='#ffe2a6';c.fillText(text,34,y)
+ c.restore()
+}
+
+// The fight strip as pictures: a reel turning, a slack line to let go, and arrows
+// to move. With the Lantern Eater in the dark, the third shows the lantern.
+function cueIcon(id,u,v,col){
+ c.save();c.translate(u,v);c.strokeStyle=c.fillStyle=col;c.lineWidth=4;c.lineCap='round';c.lineJoin='round'
+ if(id==='reel'){
+  const a=time*5;c.beginPath();c.arc(0,0,11,a,a+PI*1.6);c.stroke()
+  const e=a+PI*1.6;c.beginPath();c.moveTo(cos(e)*11+cos(e+PI/2)*7,sin(e)*11+sin(e+PI/2)*7);c.lineTo(cos(e)*5,sin(e)*5);c.lineTo(cos(e)*17,sin(e)*17);c.fill()
+ }else if(id==='ease'){
+  c.beginPath();for(let i=0;i<=24;i++){const k=i/24;c.lineTo(-30+60*k,sin(k*PI*3+time*6)*6)}c.stroke()
+ }else if(giant&&giant.dark>0){
+  c.globalAlpha=.6+.4*sin(time*10);c.strokeRect(-7,-8,14,14);c.beginPath();c.moveTo(-4,-11);c.lineTo(4,-11);c.stroke();c.beginPath();c.arc(0,-1,3,0,PI*2);c.fill()
+ }else for(const [x,y,r] of [[0,-11,0],[0,11,PI],[-15,0,-PI/2],[15,0,PI/2]]){
+  c.save();c.translate(x,y);c.rotate(r);c.beginPath();c.moveTo(0,-6);c.lineTo(6,2);c.lineTo(-6,2);c.closePath();c.fill();c.restore()
+ }
  c.restore()
 }

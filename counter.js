@@ -112,7 +112,7 @@ function moveSign(way,live){
  c.save();c.translate(u,v);c.rotate(turn)
  const path=new Path2D(way==='shake'?shakeShape:arrowShape)
  c.lineWidth=9;c.strokeStyle='#061828';c.stroke(path);c.fillStyle=live?gold:cream;c.fill(path);c.restore()
- label(word,wy,34,live?gold:cream,wx)
+ if(!quiet())label(word,wy,34,live?gold:cream,wx)
  c.restore()
 }
 // The answered arrow flies off the way the hand went.
@@ -152,6 +152,7 @@ function cueStrip(){
  for(const [id,text,u,w] of [['reel','HOLD TO REEL',586,232],['ease','LET GO',836,232],['move','MOVE',1086,232]]){
   const on=cue===id
   box(u-w/2,820,w,36,on?(id==='ease'?'#c8432c':gold):'#03182299')
+  if(quiet()){cueIcon(id,u,838,on?(id==='ease'?'#fff3dc':'#15232a'):'#7d9ca3');continue}
   c.font='bold 23px Consolas,monospace';c.textAlign='center';c.letterSpacing='2px'
   c.fillStyle=on?(id==='ease'?'#fff3dc':'#15232a'):'#7d9ca3';c.fillText(text,u,846)
  }

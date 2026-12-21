@@ -434,6 +434,20 @@ const v5=await p.evaluate(()=>{
   for(let i=0;i<20*600;i++){lifeStep(.05);const out=[heron.state!=='gone',owl.t>=0,!!bats,!!bottle,!!star];most=Math.max(most,out.filter(Boolean).length);out.forEach((o,k)=>o&&kinds.add(k))}
   check(most===1&&kinds.size>=4,'one visitor at a time '+most+' '+[...kinds])
   sky.rain=.35;life.off=true;rises.length=0;star=bottle=bats=null;heron.state='gone';owl.t=-1
+  // A fight on the quiet screen draws no words, even a storm boss in a blackout.
+  const keepT=time,keepShadow={...shadow},keepStill=still
+  {const said=[],ft=c.fillText,st=c.strokeText;c.fillText=c.strokeText=function(t,...r){if(state==='fight')said.push(fish+':'+t);return ft.call(this,t,...r)}
+   try{sky.severe=true;sky.rain=.95;cabinsOff=[true,true];data.casts=30
+    for(let f=0;f<species.length;f++)for(const b of f===4?[-1,8]:[-1]){if(panel.open)closePanel();reset();fish=f;weight=species[f][1]*.9;x=1500;y=460;enter('bite');boss=b;press()
+     for(let j=0;j<120*8&&state==='fight';j++){held=j%240<150;if(j===300){sky.thunder=.3}if(j===400&&giant)giant.dark=1;step(1/120);if(j%6===0){hud();storyDraw()}}}
+   }finally{c.fillText=ft;c.strokeText=st;sky.severe=false;sky.rain=.35;cabinsOff=[false,false];if(panel.open)closePanel();reset()}
+   check(said.length===0,'no words in a fight '+[...new Set(said)].slice(0,8))}
+  // A radio line cut off by a bite never hides why the fish got away.
+  {floats=[];floatQueue=[];radio=null;radioQueue=[];hear(['A long line from the radio that is still going when the fish bites']);step(1/120);check(!!radio,'radio on')
+   fish=5;weight=species[5][1]*.9;x=1500;y=460;enter('bite');boss=-1;press();for(let j=0;j<120*20&&state==='fight';j++){held=true;step(1/120)}
+   let shown=false;for(let j=0;j<120*3;j++){step(1/120);if(floats.some(f=>/SNAPPED|LOOSE|TORE|KINKED/.test(f.text)))shown=true}
+   check(state==='lost'||state==='ready','fish lost '+state);check(shown,'the reason shows '+note);radio=null;radioQueue=[];reset()}
+  time=keepT;still=keepStill;Object.assign(shadow,keepShadow);floats=[];floatQueue=[]
   const c0=data.casts;data.casts=0;check(!tipsKnown(),'tips at first');data.casts=9;check(tipsKnown(),'tips step aside');data.busy=true;check(!tipsKnown(),'busy keeps tips');data.busy=false;data.casts=c0}
  // Boss fish. A shadow crosses, a cast near it is taken, and each has its own trick.
  {const t0=time,coins0=data.coins

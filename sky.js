@@ -164,7 +164,6 @@ function skyStep(dt){
    // Most strikes flicker a second time.
    sky.restrike=fx()<.6?.1+fx()*.15:0
    sky.bolt=caller?5+fx()*3:sky.severe?(sky.surge>.5?1.2+fx()*2.3:2+fx()*3):p>.85?3+fx()*5:6+fx()*8
-   if(caller)say('LIGHTNING  /  THUNDER IN A MOMENT',.8)
   }
   // Distant sheet lightning flickers between strikes, with a far, soft rumble.
   // Not while a Stormcaller or sturgeon is on: only real strikes warn of a jolt.
@@ -175,7 +174,7 @@ function skyStep(dt){
  sky.flash*=Math.exp(-dt*5)
  if(sky.thunder>0&&(sky.thunder-=dt)<=0){
   rumble()
-  if((boss===8||fish===STURGEON)&&state==='fight'){swim.jolt=.6;shake=10;say('THUNDER!',.6)}
+  if((boss===8||fish===STURGEON)&&state==='fight'){swim.jolt=.6;shake=10}
  }
  // Strong gusts can blow the lantern out. It relights itself after a while.
  if(sky.out>0){
@@ -316,10 +315,11 @@ function moonPath(){
  c.restore()
 }
 // A soft elliptical shade, used with multiply to put lights out.
-function shade(u,v,sx,sy,r){
+// The night colour around a light, faded out toward the edge.
+function shade(u,v,sx,sy,r,rgb){
  c.save();c.translate(u,v);c.scale(sx,sy)
  const g=c.createRadialGradient(0,0,0,0,0,r)
- g.addColorStop(0,'#1c2c3c');g.addColorStop(.65,'#2a3e50');g.addColorStop(1,'#ffffff')
+ g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.7,'rgba('+rgb+',.9)');g.addColorStop(1,'rgba('+rgb+',0)')
  c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore()
 }
 // A small frog hops out of the landing net and into the lake.
@@ -338,18 +338,18 @@ function skyDraw(){
  const dark=(.1*sky.rain+(sky.severe?.08:0)+.07*sky.surge+(1-sky.lamp)*.32)*(1-dawn()*.6)
  if(sky.surge>.03)downpour()
  if((1-sky.lamp)>.02){
-  // Cover the painted lantern glow and its reflection while it is out.
-  // Multiply the painted amber glow and its reflection down to night blue.
-  c.save();c.globalCompositeOperation='multiply';c.globalAlpha=1-sky.lamp
-  shade(563,388,1,1.1,52);shade(470,592,1.75,.62,175)
+  // Cover the painted lantern glow and its reflection while it is out. Darken
+  // only takes away light brighter than what is around it, so nothing goes black.
+  c.save();c.globalCompositeOperation='darken';c.globalAlpha=1-sky.lamp
+  shade(563,388,1,1.1,52,'60,56,46');shade(470,592,1.75,.62,175,'14,35,46')
   c.restore()
  }
  cabinsOff.forEach((clicked,i)=>{
   if(!clicked&&!cabinDark(i))return
   const b=cabins[i],[ru,rv,rw,rh]=b.ref
-  c.save();c.globalCompositeOperation='multiply'
-  shade(b.u+b.w/2,b.v+b.h/2,1.3,.7,b.w*.45)
-  shade(ru+rw/2,rv+rh/2,.5,1.3,rh*.5)
+  c.save();c.globalCompositeOperation='darken'
+  shade(b.u+b.w/2,b.v+b.h/2,1.3,.7,b.w*.45,i?'22,39,50':'26,39,44')
+  shade(ru+rw/2,rv+rh/2,.5,1.3,rh*.5,i?'16,39,51':'24,41,47')
   c.restore()
  })
  if(frogHop>=0)drawFrog()

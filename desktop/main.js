@@ -4,7 +4,7 @@ const {app,BrowserWindow,protocol,ipcMain,Menu,session}=require('electron')
 const fs=require('fs'),path=require('path')
 const home=process.env.LASTCAST_SAVES||path.join(app.getPath('home'),'Saved Games','Last Cast')
 const saves=require('./saves')(home),game=path.join(__dirname,'game')
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'}
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}
 if(process.env.LASTCAST_SAVES)app.setPath('userData',path.join(home,'browser'))
 protocol.registerSchemesAsPrivileged([{scheme:'game',privileges:{standard:true,secure:true}}])
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required')
